@@ -1,81 +1,21 @@
 <?php
 session_start();
 
-require_once __DIR__ . '/../Model/CatalogoJogos.php';
-
 $basePath = str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/View/catalogo.php')));
 $basePath = rtrim($basePath, '/');
 if ($basePath === '/') {
     $basePath = '';
 }
 $viewPath = $basePath . '/View';
-
+$gamesEndpoint = $basePath . '/api/games';
 $userId = $_SESSION['user_id'] ?? $_SESSION['user']['id'] ?? null;
 $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
     && (int) $userId > 0;
-
-$jogos = gamehub_catalogo();
-
-$generos = [];
-foreach ($jogos as $jogo) {
-    if (!in_array($jogo['genre'], $generos, true)) {
-        $generos[] = $jogo['genre'];
-    }
-}
-
-$q = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
-$genero = isset($_GET['genero']) && is_string($_GET['genero']) ? trim($_GET['genero']) : 'Todos';
-
-function gamehub_normalizar_busca(string $texto): string {
-    if (function_exists('mb_strtolower')) {
-        return mb_strtolower($texto, 'UTF-8');
-    }
-
-    if (function_exists('iconv')) {
-        $textoTransliterado = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $texto);
-        if ($textoTransliterado !== false) {
-            $texto = $textoTransliterado;
-        }
-    }
-
-    return strtolower($texto);
-}
-
-$qNormalizado = gamehub_normalizar_busca($q);
-$jogosVisiveis = array_values(array_filter($jogos, function ($jogo) use ($qNormalizado, $genero) {
-    $nomeCombina = $qNormalizado === '' || strpos(gamehub_normalizar_busca($jogo['name']), $qNormalizado) !== false;
-    $generoCombina = $genero === 'Todos' || $jogo['genre'] === $genero;
-    return $nomeCombina && $generoCombina;
-}));
-
-$jogosPorPagina = 12;
-$totalJogos = count($jogosVisiveis);
-$totalPaginas = max(1, (int) ceil($totalJogos / $jogosPorPagina));
-$pagina = isset($_GET['pagina']) && ctype_digit((string) $_GET['pagina'])
-    ? max(1, (int) $_GET['pagina'])
-    : 1;
-$pagina = min($pagina, $totalPaginas);
-$inicio = ($pagina - 1) * $jogosPorPagina;
-$jogosPagina = array_slice($jogosVisiveis, $inicio, $jogosPorPagina);
-
-function gamehub_query_catalogo(string $baseUrl, string $q, string $genero, int $pagina): string {
-    $parametros = [];
-    if ($q !== '') {
-        $parametros['q'] = $q;
-    }
-    if ($genero !== 'Todos') {
-        $parametros['genero'] = $genero;
-    }
-    $parametros['pagina'] = $pagina;
-    return $baseUrl . '?' . http_build_query($parametros) . '#catalogo-games';
-}
-
-function gamehub_formatar_preco($valor) {
-    if ($valor === null) {
-        return null;
-    }
-    return 'R$ ' . number_format((float) $valor, 2, ',', '.');
-}
+$query = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
+$genre = isset($_GET['genres']) && is_string($_GET['genres']) ? $_GET['genres'] : '';
+$platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platforms'])
+    ? $_GET['parent_platforms']
+    : '';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -83,11 +23,12 @@ function gamehub_formatar_preco($valor) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111522">
-    <meta name="description" content="Pesquise por nome, filtre por gênero e compare preços de todos os jogos do GameHub.">
-    <link rel="stylesheet" type="text/css" href="<?= htmlspecialchars($basePath . '/Styles/index.css', ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="description" content="Pesquise jogos e descubra informações do catálogo GameHub.">
+    <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/common.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/catalogo.css', ENT_QUOTES, 'UTF-8') ?>">
     <title>Catálogo de jogos — GameHub</title>
 </head>
-<body>
+<body data-games-endpoint="<?= htmlspecialchars($gamesEndpoint, ENT_QUOTES, 'UTF-8') ?>">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="<?= htmlspecialchars($basePath . '/index.php', ENT_QUOTES, 'UTF-8') ?>" aria-label="GameHub - início">
@@ -101,8 +42,7 @@ function gamehub_formatar_preco($valor) {
                 <a class="nav-link" href="<?= htmlspecialchars($viewPath . '/suporte.php', ENT_QUOTES, 'UTF-8') ?>">Suporte</a>
             </nav>
             <form class="header-search" action="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>" method="get">
-                <input type="search" name="q" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" placeholder="Pesquise pelo nome do jogo..." aria-label="Pesquisar jogos" minlength="2">
-                <input type="hidden" name="genero" value="<?= htmlspecialchars($genero, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES, 'UTF-8') ?>" placeholder="Pesquise pelo nome do jogo..." aria-label="Pesquisar jogos" minlength="2">
                 <button class="search-button" type="submit">Pesquisar</button>
             </form>
             <a class="login-link" href="<?= htmlspecialchars($viewPath . ($isLoggedIn ? '/favoritos.php' : '/login.php'), ENT_QUOTES, 'UTF-8') ?>">
@@ -117,67 +57,54 @@ function gamehub_formatar_preco($valor) {
             <section class="game-section" aria-labelledby="catalogo-title">
                 <div class="section-heading">
                     <div>
-                        <h2 id="catalogo-title"><span aria-hidden="true">✦ </span>Catálogo de jogos</h2>
-                        <p>Pesquise por nome, filtre por gênero e compare preços de todos os jogos do GameHub.</p>
+                        <h2 id="catalogo-title"><span aria-hidden="true">✦ </span>Descubra e compare</h2>
+                        <p>Pesquise jogos e filtre por gênero ou plataforma.</p>
                     </div>
                 </div>
 
-                <form class="header-search catalog-filters" action="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>" method="get">
-                    <input type="search" name="q" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" placeholder="Digite o nome do jogo" aria-label="Pesquisar jogos" minlength="2">
-                    <select name="genero" aria-label="Filtrar por gênero" onchange="this.form.submit()">
-                        <option value="Todos"<?= $genero === 'Todos' ? ' selected' : '' ?>>Todos os gêneros</option>
-                        <?php foreach ($generos as $g): ?>
-                            <option value="<?= htmlspecialchars($g, ENT_QUOTES, 'UTF-8') ?>"<?= $genero === $g ? ' selected' : '' ?>><?= htmlspecialchars($g, ENT_QUOTES, 'UTF-8') ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <button class="search-button" type="submit">Pesquisar</button>
+                <form class="catalog-filters" id="catalog-filters" action="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>">
+                    <label class="catalog-search-field">
+                        <span>Buscar jogo</span>
+                        <input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES, 'UTF-8') ?>" placeholder="Ex.: Hollow Knight" minlength="2">
+                    </label>
+                    <label class="catalog-filter-field">
+                        <span>Gênero</span>
+                        <select name="genres">
+                            <option value="">Todos os gêneros</option>
+                            <option value="action"<?= $genre === 'action' ? ' selected' : '' ?>>Ação</option>
+                            <option value="adventure"<?= $genre === 'adventure' ? ' selected' : '' ?>>Aventura</option>
+                            <option value="indie"<?= $genre === 'indie' ? ' selected' : '' ?>>Indie</option>
+                            <option value="platformer"<?= $genre === 'platformer' ? ' selected' : '' ?>>Plataforma</option>
+                            <option value="puzzle"<?= $genre === 'puzzle' ? ' selected' : '' ?>>Quebra-cabeça</option>
+                            <option value="racing"<?= $genre === 'racing' ? ' selected' : '' ?>>Corrida</option>
+                            <option value="role-playing-games-rpg"<?= $genre === 'role-playing-games-rpg' ? ' selected' : '' ?>>RPG</option>
+                            <option value="shooter"<?= $genre === 'shooter' ? ' selected' : '' ?>>Tiro</option>
+                            <option value="simulation"<?= $genre === 'simulation' ? ' selected' : '' ?>>Simulação</option>
+                            <option value="sports"<?= $genre === 'sports' ? ' selected' : '' ?>>Esportes</option>
+                            <option value="strategy"<?= $genre === 'strategy' ? ' selected' : '' ?>>Estratégia</option>
+                        </select>
+                    </label>
+                    <label class="catalog-filter-field">
+                        <span>Plataforma</span>
+                        <select name="parent_platforms">
+                            <option value="">Todas as plataformas</option>
+                            <option value="1"<?= $platform === '1' ? ' selected' : '' ?>>PC</option>
+                            <option value="2"<?= $platform === '2' ? ' selected' : '' ?>>PlayStation</option>
+                            <option value="3"<?= $platform === '3' ? ' selected' : '' ?>>Xbox</option>
+                            <option value="4"<?= $platform === '4' ? ' selected' : '' ?>>iOS</option>
+                            <option value="5"<?= $platform === '5' ? ' selected' : '' ?>>macOS</option>
+                            <option value="6"<?= $platform === '6' ? ' selected' : '' ?>>Linux</option>
+                            <option value="7"<?= $platform === '7' ? ' selected' : '' ?>>Nintendo Switch</option>
+                            <option value="8"<?= $platform === '8' ? ' selected' : '' ?>>Android</option>
+                        </select>
+                    </label>
+                    <button class="search-button" type="submit">Aplicar filtros</button>
                 </form>
 
-                <p class="catalog-count">
-                    <?= count($jogosVisiveis) ?> <?= count($jogosVisiveis) === 1 ? 'jogo encontrado' : 'jogos encontrados' ?>
-                </p>
+                <p class="catalog-count" id="catalog-count" role="status" aria-live="polite">Carregando jogos…</p>
                 <p id="interaction-status" class="interaction-status" role="status" hidden></p>
-
-                <?php if (count($jogosVisiveis) > 0): ?>
-                    <div class="game-grid" id="catalogo-games">
-                        <?php foreach ($jogosPagina as $jogo): ?>
-                            <?php
-                            $gameCard = $jogo;
-                            $gameCardPrice = $jogo['best_price'] !== null
-                                ? 'A partir de ' . gamehub_formatar_preco($jogo['best_price'])
-                                : 'Preço indisponível';
-                            require __DIR__ . '/partials/game-card.php';
-                            unset($gameCardPrice);
-                            ?>
-                        <?php endforeach; ?>
-                    </div>
-
-                    <?php if ($totalPaginas > 1): ?>
-                        <nav class="pagination" aria-label="Paginação do catálogo">
-                            <?php if ($pagina > 1): ?>
-                                <a class="pagination-link pagination-direction" href="<?= htmlspecialchars(gamehub_query_catalogo($viewPath . '/catalogo.php', $q, $genero, $pagina - 1), ENT_QUOTES, 'UTF-8') ?>" aria-label="Página anterior">← Anterior</a>
-                            <?php else: ?>
-                                <span class="pagination-link pagination-direction disabled" aria-disabled="true">← Anterior</span>
-                            <?php endif; ?>
-
-                            <?php for ($numeroPagina = 1; $numeroPagina <= $totalPaginas; $numeroPagina++): ?>
-                                <?php if ($numeroPagina === $pagina): ?>
-                                    <span class="pagination-link active" aria-current="page"><?= $numeroPagina ?></span>
-                                <?php else: ?>
-                                    <a class="pagination-link" href="<?= htmlspecialchars(gamehub_query_catalogo($viewPath . '/catalogo.php', $q, $genero, $numeroPagina), ENT_QUOTES, 'UTF-8') ?>"><?= $numeroPagina ?></a>
-                                <?php endif; ?>
-                            <?php endfor; ?>
-
-                            <?php if ($pagina < $totalPaginas): ?>
-                                <a class="pagination-link pagination-direction" href="<?= htmlspecialchars(gamehub_query_catalogo($viewPath . '/catalogo.php', $q, $genero, $pagina + 1), ENT_QUOTES, 'UTF-8') ?>" aria-label="Próxima página">Próxima →</a>
-                            <?php else: ?>
-                                <span class="pagination-link pagination-direction disabled" aria-disabled="true">Próxima →</span>
-                            <?php endif; ?>
-                        </nav>
-                    <?php endif; ?>
-                <?php else: ?>
-                    <div class="section-status">Nenhum jogo encontrado. Tente outro nome ou remova o filtro de gênero.</div>
-                <?php endif; ?>
+                <div class="game-grid" id="catalogo-games" aria-live="polite"></div>
+                <button class="search-button catalog-load-more" id="catalog-load-more" type="button" hidden>Carregar mais jogos</button>
             </section>
         </div>
     </main>
@@ -199,5 +126,6 @@ function gamehub_formatar_preco($valor) {
         </div>
     </footer>
     <script src="<?= htmlspecialchars($basePath . '/Scripts/game-interactions.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+    <script src="<?= htmlspecialchars($basePath . '/Scripts/catalog.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

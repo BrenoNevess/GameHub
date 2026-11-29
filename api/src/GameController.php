@@ -204,6 +204,12 @@ class GameController {
     }
 
     private function formatGame(array $game) {
+        $developers = [];
+        foreach (($game['developers'] ?? []) as $developer) {
+            if (isset($developer['name'])) {
+                $developers[] = $developer['name'];
+            }
+        }
         $publishers = [];
         foreach (($game['publishers'] ?? []) as $publisher) {
             if (isset($publisher['name'])) {
@@ -231,6 +237,7 @@ class GameController {
             'background_image' => $game['background_image'] ?? null,
             'rating' => $game['rating'] ?? null,
             'metacritic' => $game['metacritic'] ?? null,
+            'developers' => $developers,
             'publishers' => $publishers,
             'genres' => $genres,
             'platforms' => $platforms,

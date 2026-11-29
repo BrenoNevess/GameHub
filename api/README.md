@@ -39,6 +39,10 @@ endpoints com corpo. Rotas privadas recebem
 | PUT | `/api/games/{rawg_id}/review` | Token | Cria ou atualiza a própria avaliação |
 | DELETE | `/api/games/{rawg_id}/review` | Token | Remove a própria avaliação |
 
+O catálogo aceita `search`, `genres`, `parent_platforms`, `ordering` e `page`.
+Cada resposta traz até 20 jogos e informa `pagination.has_more`; consulte as
+páginas seguintes para continuar carregando resultados.
+
 O cadastro recebe `{"name":"Ana","email":"ana@example.com","password":"senha-forte"}`.
 Use uma senha de 8 a 72 bytes.
 As senhas são armazenadas com `password_hash`; tokens aleatórios são devolvidos

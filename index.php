@@ -20,7 +20,8 @@ $gamesEndpoint = $basePath . '/api/games';
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111522">
     <meta name="description" content="Descubra jogos, confira avaliações e encontre seu próximo favorito no GameHub.">
-    <link rel="stylesheet" type="text/css" href="<?= htmlspecialchars($basePath . '/Styles/index.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/common.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/index.css', ENT_QUOTES, 'UTF-8') ?>">
     <title>GameHub — Descubra seu próximo jogo</title>
 </head>
 <body>
@@ -72,7 +73,7 @@ $gamesEndpoint = $basePath . '/api/games';
                     </div>
                     <a class="section-link" href="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>">Ver catálogo <span aria-hidden="true">→</span></a>
                 </div>
-                <div class="game-grid" id="popular-games" aria-live="polite">
+                <div class="game-grid home-game-grid" id="popular-games" aria-live="polite">
                     <div class="section-status">Carregando jogos populares…</div>
                 </div>
             </section>
@@ -85,7 +86,7 @@ $gamesEndpoint = $basePath . '/api/games';
                     </div>
                     <a class="section-link" href="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>">Ver catálogo <span aria-hidden="true">→</span></a>
                 </div>
-                <div class="game-grid" id="recent-games" aria-live="polite">
+                <div class="game-grid home-game-grid" id="recent-games" aria-live="polite">
                     <div class="section-status">Carregando lançamentos recentes…</div>
                 </div>
             </section>
@@ -98,7 +99,7 @@ $gamesEndpoint = $basePath . '/api/games';
                     </div>
                     <a class="section-link" href="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>">Ver catálogo <span aria-hidden="true">→</span></a>
                 </div>
-                <div class="game-grid" id="critic-games" aria-live="polite">
+                <div class="game-grid home-game-grid" id="critic-games" aria-live="polite">
                     <div class="section-status">Carregando destaques…</div>
                 </div>
             </section>
