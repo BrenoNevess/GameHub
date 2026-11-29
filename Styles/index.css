@@ -251,6 +251,97 @@
 
         .section-link:hover { color: #d1c8ff; }
 
+        .about-content { padding-top: 56px; }
+
+        .about-hero {
+            max-width: 780px;
+            margin: 0 auto 38px;
+            text-align: center;
+        }
+
+        .about-controller-icon {
+            width: 68px;
+            height: 68px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 18px;
+            border: 1px solid rgba(163, 145, 255, .2);
+            border-radius: 20px;
+            background: rgba(126, 96, 238, .14);
+            color: #b9aaff;
+        }
+
+        .about-controller-icon svg { width: 36px; height: 36px; }
+
+        .about-title {
+            margin: 0 0 14px;
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            letter-spacing: -.055em;
+        }
+
+        .about-intro {
+            max-width: 720px;
+            margin: 0 auto;
+            color: #b2bbce;
+            font-size: 1.03rem;
+        }
+
+        .about-cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .about-card {
+            min-width: 0;
+            padding: 23px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: linear-gradient(160deg, rgba(33, 42, 61, .94), rgba(25, 31, 46, .98));
+        }
+
+        .about-card-icon {
+            width: 46px;
+            height: 46px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 17px;
+            border: 1px solid rgba(163, 145, 255, .18);
+            border-radius: 13px;
+            background: rgba(126, 96, 238, .16);
+            color: #c2b5ff;
+        }
+
+        .about-card-icon svg { width: 23px; height: 23px; }
+        .about-card h2 { margin: 0 0 8px; font-size: 1.08rem; letter-spacing: -.02em; }
+        .about-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+        .about-transparency {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 21px 23px;
+            border: 1px solid rgba(243, 211, 122, .34);
+            border-radius: 14px;
+            background: rgba(70, 58, 29, .2);
+        }
+
+        .about-transparency-icon {
+            width: 30px;
+            height: 30px;
+            display: grid;
+            flex: 0 0 30px;
+            place-items: center;
+            border: 1px solid rgba(243, 211, 122, .28);
+            border-radius: 50%;
+            color: #f3d37a;
+        }
+
+        .about-transparency-icon svg { width: 17px; height: 17px; }
+        .about-transparency h2 { margin: 0 0 6px; color: #f3d37a; font-size: 1rem; }
+        .about-transparency p { margin: 0; color: #d4d0c2; font-size: .9rem; }
+
         .game-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -268,6 +359,8 @@
             background: linear-gradient(160deg, rgba(33, 42, 61, .94), rgba(25, 31, 46, .98));
             transition: border-color .2s ease, transform .2s ease;
         }
+
+        .game-card[hidden] { display: none; }
 
         .game-card:hover {
             transform: translateY(-4px);
@@ -497,6 +590,9 @@
             color: var(--muted);
             text-align: left;
         }
+        .about-content { padding-top: 40px; }
+        .about-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+        .about-card { padding: 19px; }
 
         .catalog-filters {
             max-width: none;
@@ -720,6 +816,8 @@
             .comparison-bar { right: 8px; bottom: 8px; left: 8px; gap: 8px; padding: 9px; }
             .comparison-bar .search-button, .comparison-clear { min-height: 36px; padding: 0 9px; font-size: .76rem; }
             .comparison-dialog { padding: 14px; }
+            .about-cards { grid-template-columns: 1fr; }
+            .about-transparency { gap: 11px; padding: 17px; }
         }
 
         @media (prefers-reduced-motion: reduce) {

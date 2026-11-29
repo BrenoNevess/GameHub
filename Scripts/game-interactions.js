@@ -81,16 +81,20 @@
         });
 
         const favoriteCount = document.getElementById('favorite-count');
+        const matchingFavorites = cards.filter((card) =>
+            card.hasAttribute('data-favorites-only') && favoriteIds.has(String(card.dataset.gameId))
+        );
         if (favoriteCount) {
-            favoriteCount.textContent = String(cards.filter((card) =>
-                card.hasAttribute('data-favorites-only') && favoriteIds.has(String(card.dataset.gameId))
-            ).length);
+            favoriteCount.textContent = String(matchingFavorites.length);
         }
         const favoriteEmpty = document.getElementById('favorite-empty');
         if (favoriteEmpty) {
-            favoriteEmpty.hidden = cards.some((card) =>
-                card.hasAttribute('data-favorites-only') && favoriteIds.has(String(card.dataset.gameId))
-            );
+            favoriteEmpty.hidden = matchingFavorites.length > 0;
+        }
+        const favoriteNoMatches = document.getElementById('favorite-no-matches');
+        if (favoriteNoMatches) {
+            favoriteNoMatches.hidden = matchingFavorites.length === 0
+                || matchingFavorites.some((card) => !card.hidden);
         }
 
         updateComparisonBar();

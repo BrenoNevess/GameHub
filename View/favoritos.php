@@ -60,6 +60,7 @@ $jogos = array_values($jogosPorId);
             <input id="favorite-search" class="favorites-search" type="search" placeholder="Digite o nome do jogo" autocomplete="off">
             <p id="interaction-status" class="interaction-status" role="status" hidden></p>
             <p id="favorite-empty" class="section-status" hidden>Você ainda não adicionou jogos aos favoritos.</p>
+            <p id="favorite-no-matches" class="section-status" hidden>Nenhum favorito corresponde à busca.</p>
             <div class="game-grid" id="favorite-games" aria-live="polite">
                 <?php foreach ($jogos as $gameCard): ?>
                     <?php
