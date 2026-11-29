@@ -231,53 +231,11 @@
 
 .game-details-tags li { max-width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: rgba(255,255,255,.035); color: #cbd2e3; font-size: .8rem; overflow-wrap: anywhere; }
 
+.interaction-status.login-required { border-color: rgba(243, 211, 122, .38); background: rgba(70, 58, 29, .2); color: #f3d37a; }
+
 .catalog-load-more { display: flex; margin: 24px auto 0; }
 
 .catalog-load-more[hidden] { display: none; }
-
-.favorites-search-label {
-            display: block;
-            margin: 0 0 8px;
-            color: #dce0eb;
-            font-size: .84rem;
-            font-weight: 650;
-        }
-
-.favorites-search {
-            width: 100%;
-            height: 46px;
-            margin-bottom: 18px;
-            padding: 0 13px;
-            border: 1px solid rgba(190, 199, 224, .18);
-            border-radius: 11px;
-            outline: 0;
-            background: rgba(17, 21, 34, .78);
-            color: var(--text);
-        }
-
-.favorites-search:focus {
-            border-color: var(--purple-light);
-            box-shadow: 0 0 0 3px rgba(128, 98, 244, .18);
-        }
-
-.favorites-auth-notice {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 18px;
-            padding: 14px 16px;
-            border: 1px solid rgba(243, 211, 122, .38);
-            border-radius: 12px;
-            background: rgba(70, 58, 29, .18);
-            color: #f3d37a;
-            font-size: .88rem;
-        }
-
-.favorites-auth-notice .search-button {
-            min-height: 38px;
-            flex: 0 0 auto;
-        }
 
 .pagination {
             display: flex;
@@ -333,11 +291,6 @@ a.pagination-link:hover {
 .catalog-filters { grid-template-columns: 1fr; gap: 10px; padding: 13px; }
 .catalog-search-field { grid-column: auto; }
 .catalog-filters .search-button { grid-column: auto; width: 100%; }
-.favorites-auth-notice {
-            align-items: stretch;
-            flex-direction: column;
-        }
-.favorites-auth-notice .search-button { width: 100%; }
 .pagination { gap: 5px; }
 .pagination-link { min-width: 36px; height: 36px; padding: 0 7px; }
 .pagination-direction { min-width: 78px; font-size: .78rem; }

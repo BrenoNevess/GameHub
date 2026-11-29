@@ -24,7 +24,7 @@ $gamesEndpoint = $basePath . '/api/games';
     <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/index.css', ENT_QUOTES, 'UTF-8') ?>">
     <title>GameHub — Descubra seu próximo jogo</title>
 </head>
-<body data-games-endpoint="<?= htmlspecialchars($gamesEndpoint, ENT_QUOTES, 'UTF-8') ?>" data-authenticated="<?= $isLoggedIn ? 'true' : 'false' ?>">
+<body>
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="<?= htmlspecialchars($basePath . '/index.php', ENT_QUOTES, 'UTF-8') ?>" aria-label="GameHub - início">
@@ -47,11 +47,6 @@ $gamesEndpoint = $basePath . '/api/games';
             </a>
         </div>
     </header>
-
-    <div id="favorite-login-notice" class="favorite-login-notice" role="status" aria-live="polite" hidden>
-        Para salvar jogos nos favoritos, faça login em sua conta.
-    </div>
-    <p id="interaction-status" class="interaction-status" role="status" aria-live="polite" hidden></p>
 
     <main>
         <section class="hero" aria-labelledby="hero-title">

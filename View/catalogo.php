@@ -28,7 +28,7 @@ $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platform
     <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/catalogo.css', ENT_QUOTES, 'UTF-8') ?>">
     <title>Catálogo de jogos — GameHub</title>
 </head>
-<body data-games-endpoint="<?= htmlspecialchars($gamesEndpoint, ENT_QUOTES, 'UTF-8') ?>" data-authenticated="<?= $isLoggedIn ? 'true' : 'false' ?>">
+<body data-games-endpoint="<?= htmlspecialchars($gamesEndpoint, ENT_QUOTES, 'UTF-8') ?>">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="<?= htmlspecialchars($basePath . '/index.php', ENT_QUOTES, 'UTF-8') ?>" aria-label="GameHub - início">
@@ -51,10 +51,6 @@ $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platform
             </a>
         </div>
     </header>
-
-    <div id="favorite-login-notice" class="favorite-login-notice" role="status" aria-live="polite" hidden>
-        Para salvar jogos nos favoritos, faça login em sua conta.
-    </div>
 
     <main>
         <div class="content">
