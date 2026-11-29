@@ -1,13 +1,12 @@
 (() => {
-    const cards = Array.from(document.querySelectorAll('.game-card[data-game-id]'));
     const message = document.getElementById('interaction-status');
     const compareStoreKey = 'gamehub.compare.v1';
-    const favoritesStoreKey = 'gamehub.favorites.v1';
 
-    function showMessage(text) {
+    function showMessage(text, type = '') {
         if (message) {
             message.textContent = text;
             message.hidden = text === '';
+            message.classList.toggle('login-required', type === 'warning');
         }
     }
 
@@ -45,57 +44,31 @@
             genre: card.dataset.gameGenre,
             year: card.dataset.gameYear,
             developer: card.dataset.gameDeveloper,
-            story: card.dataset.gameStory,
-            completion: card.dataset.gameCompletion,
+            publisher: card.dataset.gamePublisher,
             platforms: card.dataset.gamePlatforms,
             rating: card.dataset.gameRating,
+            metacritic: card.dataset.gameMetacritic,
             image: card.dataset.gameImage,
         };
     }
 
-    let favorites = readStore(favoritesStoreKey).map(String);
+    function getCards() {
+        return Array.from(document.querySelectorAll('.game-card[data-game-id]'));
+    }
+
     let comparison = readStore(compareStoreKey).filter((game) => game && typeof game === 'object');
 
     function updateCards() {
+        const cards = getCards();
         const comparisonIds = new Set(comparison.map((game) => String(game.id)));
-        const favoriteIds = new Set(favorites);
-        const searchQuery = document.getElementById('favorite-search')
-            ? document.getElementById('favorite-search').value.trim().toLocaleLowerCase('pt-BR')
-            : '';
 
         cards.forEach((card) => {
             const id = String(card.dataset.gameId);
-            const favoriteButton = card.querySelector('.favorite-toggle');
             const compareButton = card.querySelector('.compare-toggle');
-            const isFavorite = favoriteIds.has(id);
             const isCompared = comparisonIds.has(id);
-            favoriteButton.setAttribute('aria-pressed', String(isFavorite));
-            favoriteButton.textContent = isFavorite ? '★ Favoritado' : '☆ Favoritar';
             compareButton.setAttribute('aria-pressed', String(isCompared));
             compareButton.textContent = isCompared ? '✓ Comparando' : '＋ Comparar';
-
-            if (card.hasAttribute('data-favorites-only')) {
-                card.hidden = !isFavorite
-                    || !card.dataset.gameName.toLocaleLowerCase('pt-BR').includes(searchQuery);
-            }
         });
-
-        const favoriteCount = document.getElementById('favorite-count');
-        const matchingFavorites = cards.filter((card) =>
-            card.hasAttribute('data-favorites-only') && favoriteIds.has(String(card.dataset.gameId))
-        );
-        if (favoriteCount) {
-            favoriteCount.textContent = String(matchingFavorites.length);
-        }
-        const favoriteEmpty = document.getElementById('favorite-empty');
-        if (favoriteEmpty) {
-            favoriteEmpty.hidden = matchingFavorites.length > 0;
-        }
-        const favoriteNoMatches = document.getElementById('favorite-no-matches');
-        if (favoriteNoMatches) {
-            favoriteNoMatches.hidden = matchingFavorites.length === 0
-                || matchingFavorites.some((card) => !card.hidden);
-        }
 
         updateComparisonBar();
     }
@@ -144,10 +117,10 @@
             ['Gênero', 'genre'],
             ['Ano', 'year'],
             ['Desenvolvedora', 'developer'],
-            ['História principal', 'story'],
-            ['Conclusão completa', 'completion'],
+            ['Publicadora', 'publisher'],
             ['Plataformas', 'platforms'],
             ['Avaliação', 'rating'],
+            ['Metacritic', 'metacritic'],
         ];
         const head = document.createElement('thead');
         const headerRow = document.createElement('tr');
@@ -185,28 +158,166 @@
         dialog.showModal();
     }
 
-    document.addEventListener('click', (event) => {
+    function appendGameDetail(details, label, value) {
+        const row = document.createElement('div');
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value || 'Não informado';
+        row.append(term, description);
+        details.append(row);
+    }
+
+    function appendTagGroup(container, label, values) {
+        if (!values || values.length === 0) {
+            return;
+        }
+        const group = document.createElement('section');
+        group.className = 'game-details-group';
+        const heading = document.createElement('h3');
+        heading.textContent = label;
+        const tags = document.createElement('ul');
+        tags.className = 'game-details-tags';
+        values.forEach((value) => {
+            const tag = document.createElement('li');
+            tag.textContent = value;
+            tags.append(tag);
+        });
+        group.append(heading, tags);
+        container.append(group);
+    }
+
+    function showGameDetails(game) {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'game-details-dialog';
+        dialog.setAttribute('aria-labelledby', 'game-details-title');
+
+        const header = document.createElement('div');
+        header.className = 'game-details-header';
+        const title = document.createElement('h2');
+        title.id = 'game-details-title';
+        title.textContent = game.name || 'Detalhes do jogo';
+        const close = document.createElement('button');
+        close.className = 'game-details-close';
+        close.type = 'button';
+        close.textContent = 'Fechar';
+        close.addEventListener('click', () => dialog.close());
+        header.append(title, close);
+
+        const layout = document.createElement('div');
+        layout.className = 'game-details-layout';
+        if (game.image) {
+            const image = document.createElement('img');
+            image.className = 'game-details-image';
+            image.src = game.image;
+            image.alt = `Capa de ${game.name}`;
+            image.referrerPolicy = 'no-referrer';
+            layout.append(image);
+        }
+
+        const content = document.createElement('div');
+        content.className = 'game-details-content';
+        const description = document.createElement('p');
+        description.className = 'game-details-description';
+        description.textContent = game.description || 'Descrição não disponível.';
+
+        const highlights = document.createElement('div');
+        highlights.className = 'game-details-highlights';
+        if (game.rating) {
+            const rating = document.createElement('span');
+            rating.textContent = `★ ${Number(game.rating).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} / 5`;
+            highlights.append(rating);
+        }
+        if (game.metacritic) {
+            const metacritic = document.createElement('span');
+            metacritic.textContent = `Metacritic ${game.metacritic}`;
+            highlights.append(metacritic);
+        }
+        if (game.released) {
+            const release = document.createElement('span');
+            const releaseDate = new Date(`${game.released}T00:00:00Z`);
+            const releaseLabel = Number.isNaN(releaseDate.getTime())
+                ? game.released
+                : releaseDate.toLocaleDateString('pt-BR', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                    timeZone: 'UTC',
+                });
+            release.textContent = `Lançado ${releaseLabel}`;
+            highlights.append(release);
+        }
+
+        const details = document.createElement('dl');
+        details.className = 'game-details-list';
+        appendGameDetail(details, 'Desenvolvedora', (game.developers || []).join(', '));
+        appendGameDetail(details, 'Publicadora', (game.publishers || []).join(', '));
+        content.append(description);
+        if (highlights.childElementCount > 0) {
+            content.append(highlights);
+        }
+        content.append(details);
+        appendTagGroup(content, 'Gêneros', game.genres);
+        appendTagGroup(content, 'Plataformas', game.platforms);
+        layout.append(content);
+
+        dialog.append(header, layout);
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        document.body.append(dialog);
+        dialog.showModal();
+    }
+
+    async function openGameDetails(card) {
+        const endpoint = document.body.dataset.gamesEndpoint;
+        const gameId = card.dataset.gameId;
+        showMessage('Carregando informações do jogo…');
+        try {
+            const response = await fetch(`${endpoint}/${encodeURIComponent(gameId)}`, {
+                headers: { Accept: 'application/json' },
+            });
+            let payload;
+            try {
+                payload = await response.json();
+            } catch {
+                throw new Error(`O servidor respondeu em formato inválido (HTTP ${response.status}).`);
+            }
+            if (!response.ok || !payload.data) {
+                throw new Error(payload.error || `Não foi possível carregar o jogo (HTTP ${response.status}).`);
+            }
+            showMessage('');
+            showGameDetails(payload.data);
+        } catch (error) {
+            console.error('Falha ao carregar detalhes do jogo:', error);
+            showMessage(error instanceof TypeError
+                ? 'Não foi possível conectar à API. Tente novamente.'
+                : error.message);
+        }
+    }
+
+    document.addEventListener('click', async (event) => {
         if (!(event.target instanceof Element)) {
             return;
         }
-        const previewButton = event.target.closest('.preview-toggle');
-        if (previewButton) {
-            const card = previewButton.closest('.game-card');
-            const isOpen = card.classList.toggle('preview-open');
-            previewButton.setAttribute('aria-expanded', String(isOpen));
-            card.querySelector('.game-preview').setAttribute('aria-hidden', String(!isOpen));
+        const gameOpenButton = event.target.closest('.game-open');
+        if (gameOpenButton) {
+            await openGameDetails(gameOpenButton.closest('.game-card'));
             return;
         }
 
         const favoriteButton = event.target.closest('.favorite-toggle');
         if (favoriteButton) {
-            const card = favoriteButton.closest('.game-card');
-            const id = String(card.dataset.gameId);
-            favorites = favorites.includes(id)
-                ? favorites.filter((favoriteId) => favoriteId !== id)
-                : [...favorites, id];
-            if (writeStore(favoritesStoreKey, favorites)) {
-                updateCards();
+            try {
+                if (!localStorage.getItem('gamehub_access_token')) {
+                    showMessage('Para favoritar jogos, entre na sua conta primeiro.', 'warning');
+                }
+            } catch (error) {
+                console.error('Não foi possível verificar o login:', error);
+                showMessage('Não foi possível verificar seu login neste navegador.');
             }
             return;
         }
@@ -224,12 +335,6 @@
         }
     });
 
-    const favoriteSearch = document.getElementById('favorite-search');
-    if (favoriteSearch) {
-        favoriteSearch.addEventListener('input', () => {
-            updateCards();
-        });
-    }
-
+    document.addEventListener('gamehub:catalog-updated', updateCards);
     updateCards();
 })();
