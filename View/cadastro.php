@@ -18,7 +18,9 @@ function e($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111522">
     <title>Criar conta — GameHub</title>
-    <link rel="stylesheet" href="<?= e($basePath . '/Styles/index.css') ?>">
+    <link rel="stylesheet" href="<?= e($basePath . '/Styles/common.css') ?>">
+    <link rel="stylesheet" href="<?= e($basePath . '/Styles/auth.css') ?>">
+    <link rel="stylesheet" href="<?= e($basePath . '/Styles/cadastro.css') ?>">
 </head>
 <body class="auth-page">
     <header class="auth-header">

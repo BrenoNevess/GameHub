@@ -18,7 +18,9 @@ function e($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111522">
     <title>Entrar — GameHub</title>
-    <link rel="stylesheet" href="<?= e($basePath . '/Styles/index.css') ?>">
+    <link rel="stylesheet" href="<?= e($basePath . '/Styles/common.css') ?>">
+    <link rel="stylesheet" href="<?= e($basePath . '/Styles/auth.css') ?>">
+    <link rel="stylesheet" href="<?= e($basePath . '/Styles/login.css') ?>">
 </head>
 <body class="auth-page">
     <header class="auth-header">
@@ -28,7 +30,7 @@ function e($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
         <a class="auth-home-link" href="<?= e($basePath . '/index.php') ?>">Voltar ao início</a>
     </header>
     <main class="auth-main">
-        <section class="auth-card" aria-labelledby="auth-title">
+        <section class="auth-card auth-card-login" aria-labelledby="auth-title">
             <div class="auth-symbol" aria-hidden="true">↪</div>
             <p class="auth-eyebrow">BEM-VINDO DE VOLTA</p>
             <h1 id="auth-title">Entre na sua conta</h1>

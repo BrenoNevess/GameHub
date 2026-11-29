@@ -1,0 +1,309 @@
+.game-card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 12px;
+        }
+
+.game-card > .game-card-actions {
+            margin: 0;
+            padding: 0 18px 18px;
+        }
+
+.card-tool {
+            flex: 1 1 0;
+            min-height: 34px;
+            padding: 5px 9px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: rgba(255,255,255,.035);
+            color: #c1c9da;
+            font-size: .75rem;
+            font-weight: 650;
+            cursor: pointer;
+            transition: background .2s ease, border-color .2s ease, color .2s ease;
+        }
+
+.card-tool:hover,
+.card-tool[aria-pressed="true"] {
+            border-color: rgba(163, 145, 255, .5);
+            background: rgba(128, 98, 244, .16);
+            color: #fff;
+        }
+
+.catalog-filters {
+            display: grid;
+            grid-template-columns: minmax(220px, 1.4fr) repeat(2, minmax(155px, .8fr)) auto;
+            align-items: end;
+            gap: 12px;
+            margin: 0 0 18px;
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: linear-gradient(140deg, rgba(32, 40, 58, .92), rgba(27, 34, 51, .92));
+            box-shadow: 0 14px 38px rgba(0, 0, 0, .14);
+        }
+
+.catalog-search-field,
+.catalog-filter-field {
+            display: grid;
+            position: relative;
+            min-width: 0;
+            gap: 7px;
+        }
+
+.catalog-search-field > span,
+.catalog-filter-field > span {
+            color: #c3b7ff;
+            font-size: .76rem;
+            font-weight: 750;
+            letter-spacing: .045em;
+            text-transform: uppercase;
+        }
+
+.catalog-search-field input,
+.catalog-filter-field select {
+            width: 100%;
+            height: 46px;
+            padding: 0 13px;
+            border: 1px solid rgba(190, 199, 224, .18);
+            border-radius: 11px;
+            outline: 0;
+            background: rgba(17, 21, 34, .78);
+            color: var(--text);
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+
+.catalog-filter-field select {
+            appearance: none;
+            padding-right: 38px;
+            cursor: pointer;
+        }
+
+.catalog-filter-field::after {
+            position: absolute;
+            right: 13px;
+            bottom: 10px;
+            color: #b7aaff;
+            content: "⌄";
+            font-size: 1.1rem;
+            pointer-events: none;
+        }
+
+.catalog-search-field input:focus,
+.catalog-filter-field select:focus {
+            border-color: var(--purple-light);
+            box-shadow: 0 0 0 3px rgba(128, 98, 244, .18);
+        }
+
+.catalog-filters .search-button {
+            min-height: 46px;
+            padding: 0 19px;
+            border-radius: 11px;
+        }
+
+.catalog-count {
+            margin: 0 0 16px;
+            color: var(--muted);
+            font-size: .9rem;
+        }
+
+.interaction-status {
+            margin: 0 0 14px;
+            padding: 10px 12px;
+            border: 1px solid rgba(224, 176, 176, .4);
+            border-radius: 9px;
+            color: #e0b0b0;
+        }
+
+.comparison-bar {
+            position: fixed;
+            z-index: 8;
+            right: 18px;
+            bottom: 18px;
+            left: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 12px;
+            border: 1px solid rgba(163, 145, 255, .38);
+            border-radius: 14px;
+            background: rgba(27, 34, 51, .97);
+            box-shadow: 0 14px 40px rgba(0,0,0,.4);
+        }
+
+.comparison-bar[hidden] { display: none; }
+
+.comparison-count { color: #e6e9f2; font-size: .9rem; font-weight: 650; }
+
+.comparison-open:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+.comparison-clear,
+.comparison-close {
+            min-height: 38px;
+            padding: 7px 12px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: rgba(255,255,255,.035);
+            color: #d5ccff;
+            cursor: pointer;
+        }
+
+.comparison-dialog {
+            width: min(1000px, calc(100% - 28px));
+            max-height: min(82vh, 760px);
+            padding: 22px;
+            overflow: auto;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--surface);
+            color: var(--text);
+        }
+
+.comparison-dialog::backdrop { background: rgba(5, 7, 13, .78); }
+
+.comparison-dialog h2 { margin: 0 0 16px; }
+
+.comparison-dialog table { width: 100%; border-collapse: collapse; }
+
+.comparison-dialog th,
+.comparison-dialog td {
+            min-width: 130px;
+            padding: 10px;
+            border: 1px solid var(--border);
+            text-align: left;
+            vertical-align: top;
+        }
+
+.comparison-dialog th:first-child { position: sticky; left: 0; background: var(--surface-raised); }
+
+.comparison-dialog .comparison-close { display: block; margin: 16px 0 0 auto; }
+
+.game-details-dialog {
+            width: min(960px, calc(100% - 28px));
+            max-height: min(88vh, 860px);
+            padding: clamp(18px, 3vw, 30px);
+            overflow: auto;
+            border: 1px solid rgba(163, 145, 255, .28);
+            border-radius: 22px;
+            background:
+                radial-gradient(ellipse at 0 0, rgba(128, 98, 244, .16), transparent 34rem),
+                var(--surface);
+            color: var(--text);
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .48);
+        }
+
+.game-details-dialog::backdrop { background: rgba(5, 7, 13, .78); backdrop-filter: blur(5px); }
+
+.game-details-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+
+.game-details-header h2 { min-width: 0; margin: 0; font-size: clamp(1.35rem, 3vw, 2rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+
+.game-details-close { flex: 0 0 auto; }
+
+.game-details-layout { display: grid; grid-template-columns: minmax(220px, 310px) minmax(0, 1fr); align-items: start; gap: clamp(20px, 3vw, 32px); }
+
+.game-details-image { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-raised); }
+
+.game-details-content { min-width: 0; }
+
+.game-details-description { margin: 0 0 20px; color: #d7dced; line-height: 1.75; overflow-wrap: anywhere; }
+
+.game-details-highlights { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+
+.game-details-highlights span { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 11px; border: 1px solid rgba(163, 145, 255, .22); border-radius: 999px; background: rgba(128, 98, 244, .1); color: #d8d0ff; font-size: .82rem; font-weight: 700; }
+
+.game-details-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+
+.game-details-list div { min-width: 0; min-height: 76px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255,255,255,.025); }
+
+.game-details-list dt { color: var(--muted); font-size: .7rem; font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+
+.game-details-list dd { margin: 5px 0 0; overflow-wrap: anywhere; color: var(--text); font-size: .9rem; font-weight: 650; line-height: 1.45; }
+
+.game-details-group { margin-top: 20px; }
+
+.game-details-group h3 { margin: 0 0 9px; color: #dfe3ef; font-size: .83rem; letter-spacing: .04em; text-transform: uppercase; }
+
+.game-details-tags { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+
+.game-details-tags li { max-width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: rgba(255,255,255,.035); color: #cbd2e3; font-size: .8rem; overflow-wrap: anywhere; }
+
+.interaction-status.login-required { border-color: rgba(243, 211, 122, .38); background: rgba(70, 58, 29, .2); color: #f3d37a; }
+
+.catalog-load-more { display: flex; margin: 24px auto 0; }
+
+.catalog-load-more[hidden] { display: none; }
+
+.pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 24px;
+        }
+
+.pagination-link {
+            min-width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--surface);
+            color: #a9c7ff;
+            font-size: .86rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+a.pagination-link:hover {
+            border-color: rgba(163, 145, 255, .48);
+            color: #d5ccff;
+        }
+
+.pagination-link.active {
+            border-color: var(--purple);
+            background: var(--purple);
+            color: #fff;
+            font-weight: 800;
+        }
+
+.pagination-direction { min-width: 92px; }
+
+.pagination-link.disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+@media (max-width: 760px) {
+.catalog-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.catalog-search-field { grid-column: 1 / -1; }
+.catalog-filters .search-button { grid-column: 2; }
+}
+
+@media (max-width: 480px) {
+.catalog-filters { grid-template-columns: 1fr; gap: 10px; padding: 13px; }
+.catalog-search-field { grid-column: auto; }
+.catalog-filters .search-button { grid-column: auto; width: 100%; }
+.pagination { gap: 5px; }
+.pagination-link { min-width: 36px; height: 36px; padding: 0 7px; }
+.pagination-direction { min-width: 78px; font-size: .78rem; }
+.game-card-actions { gap: 5px; }
+.game-card > .game-card-actions { padding: 0 14px 14px; }
+.card-tool { padding: 5px 7px; font-size: .69rem; }
+.comparison-bar { right: 8px; bottom: 8px; left: 8px; gap: 8px; padding: 9px; }
+.comparison-bar .search-button,
+.comparison-clear { min-height: 36px; padding: 0 9px; font-size: .76rem; }
+.comparison-dialog { padding: 14px; }
+.game-details-dialog { padding: 16px; }
+.game-details-header { align-items: center; }
+.game-details-layout { grid-template-columns: 1fr; gap: 16px; }
+.game-details-image { aspect-ratio: 16 / 9; }
+.game-details-list { grid-template-columns: 1fr; gap: 8px; }
+}
