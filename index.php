@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . '/Model/CatalogoJogos.php';
 
 $basePath = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
 $basePath = rtrim($basePath, '/');
@@ -11,7 +12,41 @@ $viewPath = $basePath . '/View';
 $userId = $_SESSION['user_id'] ?? $_SESSION['user']['id'] ?? null;
 $isLoggedIn = (is_int($userId) || (is_string($userId) && ctype_digit($userId)))
     && (int) $userId > 0;
-$gamesEndpoint = $basePath . '/api/games';
+$jogosPorId = [];
+foreach (gamehub_catalogo() as $jogo) {
+    if (isset($jogo['id']) && !array_key_exists((string) $jogo['id'], $jogosPorId)) {
+        $jogosPorId[(string) $jogo['id']] = $jogo;
+    }
+}
+$jogos = array_values($jogosPorId);
+$jogosPopulares = $jogos;
+usort($jogosPopulares, static function ($a, $b) {
+    return ($b['catalog_rating'] ?? 0) <=> ($a['catalog_rating'] ?? 0);
+});
+$jogosPopulares = array_slice($jogosPopulares, 0, min(6, count($jogosPopulares)));
+$idsSelecionados = array_fill_keys(array_map(static function ($jogo) {
+    return (string) $jogo['id'];
+}, $jogosPopulares), true);
+$jogosRestantes = array_values(array_filter($jogos, static function ($jogo) use ($idsSelecionados) {
+    return !isset($idsSelecionados[(string) $jogo['id']]);
+}));
+$jogosRecentes = $jogosRestantes;
+usort($jogosRecentes, static function ($a, $b) {
+    return ($b['year'] ?? 0) <=> ($a['year'] ?? 0);
+});
+$jogosRecentes = array_slice($jogosRecentes, 0, min(6, count($jogosRecentes)));
+$idsRecentes = array_fill_keys(array_map(static function ($jogo) {
+    return (string) $jogo['id'];
+}, $jogosRecentes), true);
+$jogosDestaque = array_values(array_filter($jogosRestantes, static function ($jogo) use ($idsRecentes) {
+    return !isset($idsRecentes[(string) $jogo['id']]);
+}));
+usort($jogosDestaque, static function ($a, $b) {
+    return ($b['catalog_rating'] ?? 0) <=> ($a['catalog_rating'] ?? 0);
+});
+$generos = array_values(array_unique(array_filter(array_column($jogos, 'genre'))));
+sort($generos, SORT_NATURAL | SORT_FLAG_CASE);
+$interactionScript = $basePath . '/Scripts/game-interactions.js';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -64,6 +99,23 @@ $gamesEndpoint = $basePath . '/api/games';
         </section>
 
         <div class="content">
+            <form class="home-catalog-filters" id="home-game-filters" role="search">
+                <label for="home-game-search">Pesquisar no catálogo completo</label>
+                <input id="home-game-search" type="search" placeholder="Digite o nome do jogo" autocomplete="off">
+                <label for="home-game-genre">Gênero</label>
+                <select id="home-game-genre">
+                    <option value="">Todos os gêneros</option>
+                    <?php foreach ($generos as $genero): ?>
+                        <option value="<?= htmlspecialchars($genero, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($genero, ENT_QUOTES, 'UTF-8') ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button class="search-button" type="submit">Filtrar</button>
+                <p id="home-game-count" class="section-status" aria-live="polite">
+                    <?= count($jogos) ?> <?= count($jogos) === 1 ? 'jogo no catálogo' : 'jogos no catálogo' ?>
+                </p>
+            </form>
+            <p id="interaction-status" class="interaction-status" role="status" hidden></p>
+
             <section class="game-section" aria-labelledby="popular-title">
                 <div class="section-heading">
                     <div>
@@ -73,7 +125,10 @@ $gamesEndpoint = $basePath . '/api/games';
                     <a class="section-link" href="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>">Ver catálogo <span aria-hidden="true">→</span></a>
                 </div>
                 <div class="game-grid" id="popular-games" aria-live="polite">
-                    <div class="section-status">Carregando jogos populares…</div>
+                    <?php foreach ($jogosPopulares as $gameCard): ?>
+                        <?php $gameCardCatalogUrl = $viewPath . '/catalogo.php'; ?>
+                        <?php require __DIR__ . '/View/partials/game-card.php'; ?>
+                    <?php endforeach; ?>
                 </div>
             </section>
 
@@ -86,7 +141,10 @@ $gamesEndpoint = $basePath . '/api/games';
                     <a class="section-link" href="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>">Ver catálogo <span aria-hidden="true">→</span></a>
                 </div>
                 <div class="game-grid" id="recent-games" aria-live="polite">
-                    <div class="section-status">Carregando lançamentos recentes…</div>
+                    <?php foreach ($jogosRecentes as $gameCard): ?>
+                        <?php $gameCardCatalogUrl = $viewPath . '/catalogo.php'; ?>
+                        <?php require __DIR__ . '/View/partials/game-card.php'; ?>
+                    <?php endforeach; ?>
                 </div>
             </section>
 
@@ -99,7 +157,10 @@ $gamesEndpoint = $basePath . '/api/games';
                     <a class="section-link" href="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>">Ver catálogo <span aria-hidden="true">→</span></a>
                 </div>
                 <div class="game-grid" id="critic-games" aria-live="polite">
-                    <div class="section-status">Carregando destaques…</div>
+                    <?php foreach ($jogosDestaque as $gameCard): ?>
+                        <?php $gameCardCatalogUrl = $viewPath . '/catalogo.php'; ?>
+                        <?php require __DIR__ . '/View/partials/game-card.php'; ?>
+                    <?php endforeach; ?>
                 </div>
             </section>
         </div>
@@ -123,114 +184,38 @@ $gamesEndpoint = $basePath . '/api/games';
     </footer>
 
     <script>
-        const gamesEndpoint = <?= json_encode($gamesEndpoint, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-        const catalogUrl = <?= json_encode($viewPath . '/catalogo.php', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+        const homeFilters = document.getElementById('home-game-filters');
+        const homeSearch = document.getElementById('home-game-search');
+        const homeGenre = document.getElementById('home-game-genre');
+        const homeCards = Array.from(document.querySelectorAll('.game-grid .game-card'));
+        const homeCount = document.getElementById('home-game-count');
 
-        function showSectionMessage(container, message, isError = false) {
-            container.replaceChildren();
-            const status = document.createElement('div');
-            status.className = `section-status${isError ? ' error' : ''}`;
-            status.textContent = message;
-            container.append(status);
+        function filterHomeGames() {
+            const query = homeSearch.value.trim().toLocaleLowerCase('pt-BR');
+            const genre = homeGenre.value;
+            let visible = 0;
+
+            homeCards.forEach((card) => {
+                const matches = card.dataset.gameName.toLocaleLowerCase('pt-BR').includes(query)
+                    && (!genre || card.dataset.gameGenre === genre);
+                card.hidden = !matches;
+                if (matches) visible++;
+            });
+
+            document.querySelectorAll('.game-section').forEach((section) => {
+                section.hidden = !section.querySelector('.game-card:not([hidden])');
+            });
+
+            homeCount.textContent = `${visible} ${visible === 1 ? 'jogo encontrado' : 'jogos encontrados'}`;
         }
 
-        function createGameCard(game) {
-            const card = document.createElement('article');
-            card.className = 'game-card';
-
-            const imageWrap = document.createElement('div');
-            imageWrap.className = 'game-image-wrap';
-            if (game.background_image) {
-                const image = document.createElement('img');
-                image.className = 'game-image';
-                image.src = game.background_image;
-                image.alt = '';
-                image.loading = 'lazy';
-                image.referrerPolicy = 'no-referrer';
-                image.addEventListener('error', () => {
-                    image.remove();
-                    const fallback = document.createElement('div');
-                    fallback.className = 'image-fallback';
-                    fallback.setAttribute('aria-hidden', 'true');
-                    fallback.textContent = '🎮';
-                    imageWrap.prepend(fallback);
-                }, { once: true });
-                imageWrap.append(image);
-            } else {
-                const fallback = document.createElement('div');
-                fallback.className = 'image-fallback';
-                fallback.setAttribute('aria-hidden', 'true');
-                fallback.textContent = '🎮';
-                imageWrap.append(fallback);
-            }
-
-            const rating = document.createElement('span');
-            rating.className = 'rating-badge';
-            rating.textContent = game.rating ? `★ ${Number(game.rating).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}` : 'Sem nota';
-            imageWrap.append(rating);
-
-            const info = document.createElement('div');
-            info.className = 'game-info';
-            const meta = document.createElement('div');
-            meta.className = 'game-meta';
-            const year = document.createElement('span');
-            year.textContent = game.released ? game.released.slice(0, 4) : 'Data não informada';
-            meta.append(year);
-            if (game.metacritic) {
-                const score = document.createElement('span');
-                score.className = 'critic-score';
-                score.textContent = `Metacritic ${game.metacritic}`;
-                meta.append(score);
-            }
-
-            const title = document.createElement('h3');
-            title.textContent = game.name || 'Jogo sem título';
-            const action = document.createElement('a');
-            action.className = 'game-action';
-            action.href = `${catalogUrl}?q=${encodeURIComponent(game.name || '')}`;
-            action.textContent = 'Ver no catálogo →';
-            info.append(meta, title, action);
-            card.append(imageWrap, info);
-            return card;
-        }
-
-        async function loadGames(containerId, filters) {
-            const container = document.getElementById(containerId);
-            try {
-                const response = await fetch(`${gamesEndpoint}?${filters}`, {
-                    headers: { Accept: 'application/json' }
-                });
-                let payload;
-                try {
-                    payload = await response.json();
-                } catch {
-                    throw new Error(`O servidor respondeu com um formato inesperado (HTTP ${response.status}).`);
-                }
-                if (!response.ok) {
-                    throw new Error(
-                        typeof payload.error === 'string'
-                            ? payload.error
-                            : `A consulta à API falhou (HTTP ${response.status}).`
-                    );
-                }
-                if (!Array.isArray(payload.data) || payload.data.length === 0) {
-                    showSectionMessage(container, 'Nenhum jogo encontrado nesta seleção.');
-                    return;
-                }
-                container.replaceChildren(...payload.data.map(createGameCard));
-            } catch (error) {
-                console.error('Falha ao carregar jogos da RAWG:', error);
-                showSectionMessage(
-                    container,
-                    'Não foi possível carregar os jogos no momento. Tente novamente mais tarde.',
-                    true
-                );
-            }
-        }
-
-        loadGames('popular-games', 'ordering=-rating&page_size=6');
-        loadGames('recent-games', 'ordering=-added&page_size=6');
-        loadGames('critic-games', 'ordering=-metacritic&page_size=6');
+        homeFilters.addEventListener('submit', (event) => {
+            event.preventDefault();
+            filterHomeGames();
+        });
+        homeSearch.addEventListener('input', filterHomeGames);
+        homeGenre.addEventListener('change', filterHomeGames);
     </script>
+    <script src="<?= htmlspecialchars($interactionScript, ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>
