@@ -1,13 +1,44 @@
 (() => {
     const message = document.getElementById('interaction-status');
+    const favoriteLoginNotice = document.getElementById('favorite-login-notice');
     const compareStoreKey = 'gamehub.compare.v1';
+    const favoriteStoreKey = 'gamehub.favorites.v1';
+    const isAuthenticated = document.body.dataset.authenticated === 'true';
+    let favoriteNoticeDismissTimer;
+    let favoriteNoticeFadeTimer;
 
-    function showMessage(text, type = '') {
+    function showMessage(text) {
         if (message) {
             message.textContent = text;
             message.hidden = text === '';
-            message.classList.toggle('login-required', type === 'warning');
         }
+    }
+
+    function showFavoriteLoginNotice() {
+        if (!favoriteLoginNotice) {
+            return;
+        }
+
+        window.clearTimeout(favoriteNoticeDismissTimer);
+        window.clearTimeout(favoriteNoticeFadeTimer);
+        favoriteLoginNotice.style.removeProperty('transition');
+        favoriteLoginNotice.style.removeProperty('opacity');
+        favoriteLoginNotice.classList.remove('is-visible');
+        favoriteLoginNotice.hidden = false;
+        void favoriteLoginNotice.offsetHeight;
+        favoriteLoginNotice.classList.add('is-visible');
+
+        favoriteNoticeDismissTimer = window.setTimeout(() => {
+            favoriteLoginNotice.classList.remove('is-visible');
+            void favoriteLoginNotice.offsetHeight;
+            favoriteLoginNotice.style.transition = 'opacity 0.5s ease';
+            favoriteLoginNotice.style.opacity = '0';
+            favoriteNoticeFadeTimer = window.setTimeout(() => {
+                favoriteLoginNotice.hidden = true;
+                favoriteLoginNotice.style.removeProperty('transition');
+                favoriteLoginNotice.style.removeProperty('opacity');
+            }, 500);
+        }, 3000);
     }
 
     function readStore(key) {
@@ -57,17 +88,25 @@
     }
 
     let comparison = readStore(compareStoreKey).filter((game) => game && typeof game === 'object');
+    let favorites = readStore(favoriteStoreKey).filter((game) => game && typeof game === 'object');
 
     function updateCards() {
         const cards = getCards();
         const comparisonIds = new Set(comparison.map((game) => String(game.id)));
+        const favoriteIds = new Set(favorites.map((game) => String(game.id)));
 
         cards.forEach((card) => {
             const id = String(card.dataset.gameId);
             const compareButton = card.querySelector('.compare-toggle');
+            const favoriteButton = card.querySelector('.favorite-toggle');
             const isCompared = comparisonIds.has(id);
             compareButton.setAttribute('aria-pressed', String(isCompared));
             compareButton.textContent = isCompared ? '✓ Comparando' : '＋ Comparar';
+            if (favoriteButton) {
+                const isFavorite = favoriteIds.has(id);
+                favoriteButton.setAttribute('aria-pressed', String(isFavorite));
+                favoriteButton.textContent = isFavorite ? '★ Favoritado' : '☆ Favoritar';
+            }
         });
 
         updateComparisonBar();
@@ -311,13 +350,55 @@
 
         const favoriteButton = event.target.closest('.favorite-toggle');
         if (favoriteButton) {
+            if (!isAuthenticated) {
+                showFavoriteLoginNotice();
+                return;
+            }
+            const game = cardData(favoriteButton.closest('.game-card'));
+            const exists = favorites.some((item) => String(item.id) === String(game.id));
+            favoriteButton.disabled = true;
+            const token = localStorage.getItem('gamehub_access_token');
             try {
-                if (!localStorage.getItem('gamehub_access_token')) {
-                    showMessage('Para favoritar jogos, entre na sua conta primeiro.', 'warning');
+                const endpoint = document.body.dataset.gamesEndpoint;
+                const response = await fetch(
+                    exists ? `${endpoint.replace(/\/games$/, '')}/library/${encodeURIComponent(game.id)}` : `${endpoint.replace(/\/games$/, '')}/library`,
+                    {
+                        method: exists ? 'DELETE' : 'POST',
+                        headers: {
+                            Accept: 'application/json',
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token || ''}`,
+                        },
+                        body: exists ? undefined : JSON.stringify({
+                            rawg_id: Number(game.id),
+                            status: 'backlog',
+                        }),
+                    }
+                );
+                let payload = null;
+                try {
+                    payload = await response.json();
+                } catch {
+                    payload = null;
+                }
+                if (!response.ok) {
+                    throw new Error(payload?.error || 'Não foi possível atualizar os favoritos.');
+                }
+                favorites = exists
+                    ? favorites.filter((item) => String(item.id) !== String(game.id))
+                    : [...favorites, game];
+                if (writeStore(favoriteStoreKey, favorites)) {
+                    updateCards();
+                    document.dispatchEvent(new CustomEvent('gamehub:favorites-updated'));
                 }
             } catch (error) {
-                console.error('Não foi possível verificar o login:', error);
-                showMessage('Não foi possível verificar seu login neste navegador.');
+                console.error('Falha ao atualizar favorito:', error);
+                showMessage(error instanceof TypeError
+                    ? 'Não foi possível conectar ao servidor.'
+                    : error.message);
+            } finally {
+                favoriteButton.disabled = false;
+                updateCards();
             }
             return;
         }

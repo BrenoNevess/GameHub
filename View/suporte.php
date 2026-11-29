@@ -23,7 +23,7 @@ $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
     <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/suporte.css', ENT_QUOTES, 'UTF-8') ?>">
     <title>Suporte — GameHub</title>
 </head>
-<body>
+<body data-authenticated="<?= $isLoggedIn ? 'true' : 'false' ?>">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="<?= htmlspecialchars($basePath . '/index.php', ENT_QUOTES, 'UTF-8') ?>" aria-label="GameHub - início">
