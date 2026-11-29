@@ -59,12 +59,31 @@ class AuthController {
             throw new ApiException('Autenticação Bearer obrigatória.', 401);
         }
         $this->repository->revokeToken($matches[1]);
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
+        session_destroy();
         JsonResponse::send(['message' => 'Sessão encerrada.']);
     }
 
     private function issueToken($userId, array $user, $status = 200) {
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $this->repository->createToken($userId, $token);
+
+        // Keep the PHP pages and the bearer-authenticated API in sync.
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = (int) $userId;
+        $_SESSION['user'] = $user;
+        $_SESSION['api_access_token'] = $token;
+
         JsonResponse::send([
             'data' => [
                 'user' => $user,

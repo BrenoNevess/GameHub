@@ -534,6 +534,93 @@
             .footer-links { flex-wrap: wrap; gap: 18px; }
         }
 
+        .auth-page { min-height: 100vh; }
+        .auth-header {
+            width: min(1180px, calc(100% - 48px));
+            min-height: 78px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+        .auth-home-link { color: #b4a5ff; font-size: .9rem; font-weight: 600; }
+        .auth-home-link:hover { color: #d5ccff; }
+        .auth-main {
+            width: min(100% - 32px, 470px);
+            margin: 0 auto;
+            padding: 58px 0 40px;
+        }
+        .auth-card {
+            padding: 34px 38px 29px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: linear-gradient(155deg, rgba(33, 42, 61, .96), rgba(24, 30, 45, .98));
+            box-shadow: 0 24px 70px rgba(0, 0, 0, .24);
+        }
+        .auth-symbol {
+            display: grid;
+            width: 46px;
+            height: 46px;
+            place-items: center;
+            border: 1px solid rgba(163, 145, 255, .23);
+            border-radius: 14px;
+            background: rgba(128, 98, 244, .14);
+            color: #c5b9ff;
+            font-size: 1.3rem;
+        }
+        .auth-eyebrow { margin: 23px 0 5px; color: #b8aaff; font-size: .72rem; font-weight: 750; letter-spacing: .13em; }
+        .auth-card h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.2rem); line-height: 1.2; letter-spacing: -.045em; }
+        .auth-description { margin: 9px 0 25px; color: var(--muted); font-size: .93rem; }
+        .auth-form { display: flex; flex-direction: column; }
+        .auth-form label { margin: 0 0 7px; color: #dce0eb; font-size: .84rem; font-weight: 650; }
+        .auth-form input {
+            width: 100%;
+            height: 48px;
+            margin-bottom: 17px;
+            padding: 0 13px;
+            border: 1px solid rgba(190, 199, 224, .17);
+            border-radius: 10px;
+            outline: 0;
+            background: rgba(13, 17, 28, .55);
+            color: var(--text);
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+        .auth-form input:focus { border-color: var(--purple-light); box-shadow: 0 0 0 3px rgba(128, 98, 244, .15); }
+        .auth-form input::placeholder { color: #7f899f; }
+        .auth-message { min-height: 0; margin: -5px 0 12px; color: #f1a7aa; font-size: .84rem; }
+        .auth-message:empty { display: none; }
+        .auth-submit {
+            min-height: 49px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border: 0;
+            border-radius: 11px;
+            background: linear-gradient(110deg, #8062f4, #6c4cdd);
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 9px 24px rgba(88, 64, 197, .22);
+            transition: filter .18s ease, transform .18s ease;
+        }
+        .auth-submit:hover { filter: brightness(1.12); transform: translateY(-1px); }
+        .auth-submit:disabled { opacity: .7; cursor: wait; transform: none; }
+        .auth-switch { margin: 21px 0 0; color: #a9b2c6; font-size: .87rem; text-align: center; }
+        .auth-switch a { margin-left: 4px; color: #c2b6ff; font-weight: 700; }
+        .auth-switch a:hover { text-decoration: underline; }
+        .auth-aside { margin: 21px 0 0; color: #858fa5; font-size: .85rem; text-align: center; }
+        .auth-card-register { padding-top: 29px; }
+        .auth-card-register .auth-eyebrow { margin-top: 17px; }
+        .auth-card-register .auth-description { margin-bottom: 20px; }
+        .auth-card-register .auth-form input { margin-bottom: 13px; }
+        @media (max-width: 520px) {
+            .auth-header { width: calc(100% - 32px); min-height: 68px; }
+            .auth-main { padding-top: 32px; }
+            .auth-card { padding: 27px 22px 24px; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
         }

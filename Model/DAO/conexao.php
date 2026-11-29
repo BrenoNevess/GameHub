@@ -4,9 +4,14 @@ abstract class Conexao {
 
     public static function getInstance() {
         if (self::$instance === null) {
-            $dsn = 'mysql:host=127.0.0.1;dbname=bdpoo;charset=utf8mb4;port=3306';
-            $username = 'root';
-            $password = '';
+            $host = getenv('GAMEHUB_DB_HOST') ?: '127.0.0.1';
+            $database = getenv('GAMEHUB_DB_NAME') ?: 'bdpoo';
+            $port = getenv('GAMEHUB_DB_PORT') ?: '3306';
+            $username = getenv('GAMEHUB_DB_USER');
+            $password = getenv('GAMEHUB_DB_PASSWORD');
+            $username = $username === false ? 'root' : $username;
+            $password = $password === false ? '' : $password;
+            $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4;port=%s', $host, $database, $port);
 
             try {
                 self::$instance = new PDO($dsn, $username, $password);
