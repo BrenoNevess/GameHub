@@ -121,6 +121,7 @@ h1 span {
             overflow-wrap: normal;
             -webkit-box-orient: initial;
             -webkit-line-clamp: unset;
+            line-clamp: unset;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
