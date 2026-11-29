@@ -67,7 +67,7 @@ function gamehub_query_catalogo(string $baseUrl, string $q, string $genero, int 
         $parametros['genero'] = $genero;
     }
     $parametros['pagina'] = $pagina;
-    return $baseUrl . '?' . http_build_query($parametros);
+    return $baseUrl . '?' . http_build_query($parametros) . '#catalogo-games';
 }
 
 function gamehub_formatar_preco($valor) {
@@ -122,7 +122,7 @@ function gamehub_formatar_preco($valor) {
                     </div>
                 </div>
 
-                <form class="header-search" action="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>" method="get" style="margin-bottom: 1.5rem; max-width: none;">
+                <form class="header-search catalog-filters" action="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>" method="get">
                     <input type="search" name="q" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" placeholder="Digite o nome do jogo" aria-label="Pesquisar jogos" minlength="2">
                     <select name="genero" aria-label="Filtrar por gênero" onchange="this.form.submit()">
                         <option value="Todos"<?= $genero === 'Todos' ? ' selected' : '' ?>>Todos os gêneros</option>
@@ -133,42 +133,22 @@ function gamehub_formatar_preco($valor) {
                     <button class="search-button" type="submit">Pesquisar</button>
                 </form>
 
-                <p class="section-status" style="padding: 0 0 1rem;">
+                <p class="catalog-count">
                     <?= count($jogosVisiveis) ?> <?= count($jogosVisiveis) === 1 ? 'jogo encontrado' : 'jogos encontrados' ?>
                 </p>
+                <p id="interaction-status" class="interaction-status" role="status" hidden></p>
 
                 <?php if (count($jogosVisiveis) > 0): ?>
                     <div class="game-grid" id="catalogo-games">
                         <?php foreach ($jogosPagina as $jogo): ?>
-                            <article class="game-card" tabindex="0">
-                                <div class="game-image-wrap">
-                                    <img class="game-image" src="<?= htmlspecialchars($jogo['cover_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy" referrerpolicy="no-referrer"
-                                        onerror="this.remove(); this.parentElement.insertAdjacentHTML('afterbegin', '&lt;div class=&quot;image-fallback&quot; aria-hidden=&quot;true&quot;&gt;🎮&lt;/div&gt;');">
-                                    <span class="rating-badge"><?= $jogo['catalog_rating'] !== null ? '★ ' . number_format((float) $jogo['catalog_rating'], 1, ',', '.') : 'Sem nota' ?></span>
-                                    <div class="game-preview" aria-label="Informações do jogo">
-                                        <dl>
-                                            <div><dt>Gênero</dt><dd><?= htmlspecialchars($jogo['genre'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                                            <div><dt>Ano</dt><dd><?= htmlspecialchars((string) $jogo['year'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                                            <div><dt>Desenvolvedora</dt><dd><?= htmlspecialchars($jogo['developer'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                                            <div><dt>História</dt><dd><?= htmlspecialchars($jogo['main_story_label'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                                            <div><dt>Conclusão</dt><dd><?= htmlspecialchars($jogo['completionist_label'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                                            <div><dt>Plataformas</dt><dd><?= htmlspecialchars($jogo['platform'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                                        </dl>
-                                    </div>
-                                </div>
-                                <div class="game-info">
-                                    <div class="game-meta">
-                                        <span><?= htmlspecialchars((string) $jogo['year'], ENT_QUOTES, 'UTF-8') ?></span>
-                                        <span class="critic-score"><?= htmlspecialchars($jogo['genre'], ENT_QUOTES, 'UTF-8') ?></span>
-                                    </div>
-                                    <h3><?= htmlspecialchars($jogo['name'], ENT_QUOTES, 'UTF-8') ?></h3>
-                                    <?php if ($jogo['best_price'] !== null): ?>
-                                        <span class="game-action">A partir de <?= htmlspecialchars(gamehub_formatar_preco($jogo['best_price']), ENT_QUOTES, 'UTF-8') ?></span>
-                                    <?php else: ?>
-                                        <span class="game-action">Preço indisponível</span>
-                                    <?php endif; ?>
-                                </div>
-                            </article>
+                            <?php
+                            $gameCard = $jogo;
+                            $gameCardPrice = $jogo['best_price'] !== null
+                                ? 'A partir de ' . gamehub_formatar_preco($jogo['best_price'])
+                                : 'Preço indisponível';
+                            require __DIR__ . '/partials/game-card.php';
+                            unset($gameCardPrice);
+                            ?>
                         <?php endforeach; ?>
                     </div>
 
@@ -218,5 +198,6 @@ function gamehub_formatar_preco($valor) {
             </nav>
         </div>
     </footer>
+    <script src="<?= htmlspecialchars($basePath . '/Scripts/game-interactions.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>
