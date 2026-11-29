@@ -7,6 +7,7 @@ if ($basePath === '/') {
     $basePath = '';
 }
 $viewPath = $basePath . '/View';
+$supportEmail = 'support@gamehub.com';
 $userId = $_SESSION['user_id'] ?? $_SESSION['user']['id'] ?? null;
 $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
     && (int) $userId > 0;
@@ -17,8 +18,9 @@ $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111522">
-    <meta name="description" content="Informações sobre o GameHub, seus recursos e os dados apresentados no catálogo.">
-    <link rel="stylesheet" type="text/css" href="<?= htmlspecialchars($basePath . '/Styles/index.css', ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="description" content="Entre em contato com o suporte GameHub para relatar problemas ou enviar sugestões.">
+    <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/common.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/suporte.css', ENT_QUOTES, 'UTF-8') ?>">
     <title>Suporte — GameHub</title>
 </head>
 <body>
@@ -34,6 +36,10 @@ $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
                 <a class="nav-link" href="<?= htmlspecialchars($viewPath . '/favoritos.php', ENT_QUOTES, 'UTF-8') ?>">Favoritos</a>
                 <a class="nav-link active" href="<?= htmlspecialchars($viewPath . '/suporte.php', ENT_QUOTES, 'UTF-8') ?>" aria-current="page">Suporte</a>
             </nav>
+            <form class="header-search" action="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>" method="get">
+                <input type="search" name="q" placeholder="Pesquise pelo nome do jogo..." aria-label="Pesquisar jogos" minlength="2">
+                <button class="search-button" type="submit">Pesquisar</button>
+            </form>
             <a class="login-link" href="<?= htmlspecialchars($viewPath . ($isLoggedIn ? '/favoritos.php' : '/login.php'), ENT_QUOTES, 'UTF-8') ?>">
                 <span aria-hidden="true"><?= $isLoggedIn ? '★' : '↪' ?></span>
                 <?= $isLoggedIn ? 'Minha conta' : 'Entrar' ?>
@@ -41,62 +47,79 @@ $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
         </div>
     </header>
 
-    <main class="content about-content">
-        <section class="about-hero" aria-labelledby="about-title">
-            <div class="about-controller-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M6.5 8h11a4.5 4.5 0 0 1 4.3 5.8l-1.1 3.6a2.1 2.1 0 0 1-3.4 1l-2.2-1.8H8.9l-2.2 1.8a2.1 2.1 0 0 1-3.4-1l-1.1-3.6A4.5 4.5 0 0 1 6.5 8Z"/>
-                    <path d="M7 11v4m-2-2h4m6-1h.01M18 14h.01"/>
-                </svg>
-            </div>
-            <h1 class="about-title" id="about-title">Sobre o GameHub</h1>
-            <p class="about-intro">Um projeto acadêmico criado para reunir informações essenciais de jogos em uma interface simples: descubra títulos, compare ofertas demonstrativas, consulte avaliações e veja estimativas de duração.</p>
+    <main class="support-page">
+        <section class="support-hero" aria-labelledby="support-title">
+            <span class="support-eyebrow"><span aria-hidden="true">✦</span> Central de atendimento</span>
+            <h1 id="support-title">Como podemos ajudar?</h1>
+            <p>Relate um problema, tire uma dúvida ou envie uma sugestão. Conte os detalhes para que possamos entender melhor sua solicitação.</p>
         </section>
 
-        <section class="about-cards" aria-label="Recursos do GameHub">
-            <article class="about-card">
-                <div class="about-card-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="10.8" cy="10.8" r="6.8"/>
-                        <path d="m16 16 4.5 4.5"/>
-                    </svg>
+        <div class="support-layout">
+            <section class="support-form-card" aria-labelledby="form-title">
+                <div class="support-card-heading">
+                    <div class="support-icon" aria-hidden="true">✉</div>
+                    <div>
+                        <h2 id="form-title">Fale com nossa equipe</h2>
+                        <p>Preencha o formulário para preparar uma mensagem de e-mail.</p>
+                    </div>
                 </div>
-                <h2>Busca direta</h2>
-                <p>Encontre jogos pelo nome e filtre o catálogo por gênero.</p>
-            </article>
-            <article class="about-card">
-                <div class="about-card-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 6h12m0 0-3-3m3 3-3 3M20 18H8m0 0 3-3m-3 3 3 3"/>
-                        <path d="M4 12h4m8 0h4"/>
-                    </svg>
-                </div>
-                <h2>Comparação simples</h2>
-                <p>Visualize ofertas lado a lado e identifique o menor preço cadastrado.</p>
-            </article>
-            <article class="about-card">
-                <div class="about-card-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>
-                    </svg>
-                </div>
-                <h2>Avaliação da comunidade</h2>
-                <p>Usuários cadastrados podem atribuir uma nota de 1 a 5 estrelas.</p>
-            </article>
-        </section>
 
-        <aside class="about-transparency" aria-labelledby="transparency-title">
-            <span class="about-transparency-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9"/>
-                    <path d="M12 11v5m0-8h.01"/>
-                </svg>
-            </span>
-            <div>
-                <h2 id="transparency-title">Transparência dos dados</h2>
-                <p>Preços, notas de referência e tempos de conclusão foram fornecidos para o catálogo e são atualizados manualmente. Não há consulta automática às lojas. As notas do catálogo são separadas das avaliações reais enviadas pelos usuários, cuja média é calculada pelo sistema.</p>
-            </div>
-        </aside>
+                <form class="support-form" id="support-form">
+                    <div class="support-fields">
+                        <label class="support-field">
+                            <span>Nome</span>
+                            <input name="name" type="text" autocomplete="name" maxlength="120" placeholder="Seu nome" required>
+                        </label>
+                        <label class="support-field">
+                            <span>E-mail para resposta</span>
+                            <input name="email" type="email" autocomplete="email" maxlength="254" placeholder="voce@exemplo.com" required>
+                        </label>
+                        <label class="support-field support-field-full">
+                            <span>Motivo do contato</span>
+                            <select name="topic" required>
+                                <option value="" selected disabled>Selecione uma opção</option>
+                                <option value="Problema técnico">Problema técnico</option>
+                                <option value="Conta e acesso">Conta e acesso</option>
+                                <option value="Informações do catálogo">Informações do catálogo</option>
+                                <option value="Sugestão">Sugestão</option>
+                                <option value="Outro assunto">Outro assunto</option>
+                            </select>
+                        </label>
+                        <label class="support-field support-field-full">
+                            <span>Mensagem</span>
+                            <textarea name="message" rows="6" maxlength="5000" placeholder="Descreva o que aconteceu e o que você estava tentando fazer." required></textarea>
+                        </label>
+                    </div>
+
+                    <p class="support-privacy"><span aria-hidden="true">ⓘ</span> Não inclua senhas ou informações de pagamento. O Gmail será aberto com um rascunho para você revisar e enviar.</p>
+                    <p class="support-feedback" id="support-feedback" role="status" aria-live="polite" hidden></p>
+                    <div class="support-email-options" id="support-email-options" hidden>
+                        <a class="search-button support-submit" id="support-gmail-link" href="#" target="_blank" rel="noopener noreferrer">Enviar E-mail</a>
+                    </div>
+                    <button class="search-button support-submit" type="submit">Preparar mensagem <span aria-hidden="true">→</span></button>
+                </form>
+            </section>
+
+            <aside class="support-aside" aria-label="Contato e orientações">
+                <section class="support-contact-card">
+                    <div class="support-icon support-icon-mail" aria-hidden="true">＠</div>
+                    <h2>Contato direto</h2>
+                    <p>Se preferir, escreva diretamente para o endereço de suporte.</p>
+                    <a class="support-email" href="mailto:<?= htmlspecialchars($supportEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($supportEmail, ENT_QUOTES, 'UTF-8') ?></a>
+                    <span class="support-response-note">A abertura depende do aplicativo de e-mail configurado.</span>
+                </section>
+
+                <section class="support-tips-card">
+                    <h2>Inclua estas informações</h2>
+                    <ul>
+                        <li>O que você estava tentando fazer.</li>  
+                        <li>Em qual página ou jogo ocorreu o problema.</li>
+                        <li>Qual mensagem de erro apareceu, se houver.</li>
+                    </ul>
+                    <p class="support-security-note"><span aria-hidden="true">◇</span> Nunca envie sua senha ou dados de pagamento.</p>
+                </section>
+            </aside>
+        </div>
     </main>
 
     <footer class="site-footer">
@@ -115,5 +138,45 @@ $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
             </nav>
         </div>
     </footer>
+
+    <script>
+        const form = document.getElementById('support-form');
+        const feedback = document.getElementById('support-feedback');
+        const emailOptions = document.getElementById('support-email-options');
+        const gmailLink = document.getElementById('support-gmail-link');
+        const supportEmail = <?= json_encode($supportEmail, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (!form.reportValidity()) {
+                return;
+            }
+
+            const fields = new FormData(form);
+            const subject = `[GameHub] ${fields.get('topic')}`;
+            const body = [
+                `Nome: ${fields.get('name')}`,
+                `E-mail para resposta: ${fields.get('email')}`,
+                `Motivo: ${fields.get('topic')}`,
+                '',
+                'Mensagem:',
+                fields.get('message')
+            ].join('\n');
+
+            const gmailUrl = new URL('https://mail.google.com/mail/');
+            gmailUrl.search = new URLSearchParams({
+                view: 'cm',
+                fs: '1',
+                to: supportEmail,
+                su: subject,
+                body
+            }).toString();
+            gmailLink.href = gmailUrl.toString();
+
+            feedback.textContent = 'O Gmail será aberto em uma nova aba com o rascunho. Revise e confirme o envio por lá.';
+            feedback.hidden = false;
+            emailOptions.hidden = false;
+        });
+    </script>
 </body>
 </html>
