@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../Model/SessionManager.php';
+SessionManager::start();
 
 $basePath = str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/View/catalogo.php')));
 $basePath = rtrim($basePath, '/');
@@ -10,13 +11,12 @@ $viewPath = $basePath . '/View';
 $gamesEndpoint = $basePath . '/api/games';
 $catalogStylesVersion = filemtime(__DIR__ . '/../Styles/catalogo.css');
 $gameInteractionsVersion = filemtime(__DIR__ . '/../Scripts/game-interactions.js');
-$favoritesScriptVersion = filemtime(__DIR__ . '/../Scripts/favorites.js');
-if ($catalogStylesVersion === false || $gameInteractionsVersion === false || $favoritesScriptVersion === false) {
+if ($catalogStylesVersion === false || $gameInteractionsVersion === false) {
     throw new RuntimeException('Não foi possível verificar a versão dos arquivos do catálogo.');
 }
-$userId = $_SESSION['user_id'] ?? $_SESSION['user']['id'] ?? null;
-$isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
-    && (int) $userId > 0;
+$isLoggedIn = SessionManager::isAuthenticated();
+$csrfToken = SessionManager::csrfToken();
+$favoritesEndpoint = $basePath . '/Control/favoritos.php';
 $query = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
 $genre = isset($_GET['genres']) && is_string($_GET['genres']) ? $_GET['genres'] : '';
 $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platforms'])
@@ -34,7 +34,7 @@ $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platform
     <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/catalogo.css?v=' . $catalogStylesVersion, ENT_QUOTES, 'UTF-8') ?>">
     <title>Catálogo de jogos — GameHub</title>
 </head>
-<body data-games-endpoint="<?= htmlspecialchars($gamesEndpoint, ENT_QUOTES, 'UTF-8') ?>" data-authenticated="<?= $isLoggedIn ? 'true' : 'false' ?>">
+<body data-games-endpoint="<?= htmlspecialchars($gamesEndpoint, ENT_QUOTES, 'UTF-8') ?>" data-favorites-endpoint="<?= htmlspecialchars($favoritesEndpoint, ENT_QUOTES, 'UTF-8') ?>" data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>" data-authenticated="<?= $isLoggedIn ? 'true' : 'false' ?>">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="<?= htmlspecialchars($basePath . '/index.php', ENT_QUOTES, 'UTF-8') ?>" aria-label="GameHub - início">
@@ -51,10 +51,16 @@ $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platform
                 <input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES, 'UTF-8') ?>" placeholder="Pesquise pelo nome do jogo..." aria-label="Pesquisar jogos" minlength="2">
                 <button class="search-button" type="submit">Pesquisar</button>
             </form>
-            <a class="login-link" href="<?= htmlspecialchars($viewPath . ($isLoggedIn ? '/favoritos.php' : '/login.php'), ENT_QUOTES, 'UTF-8') ?>">
-                <span aria-hidden="true"><?= $isLoggedIn ? '★' : '↪' ?></span>
-                <?= $isLoggedIn ? 'Minha conta' : 'Entrar' ?>
-            </a>
+            <?php if ($isLoggedIn): ?>
+                <form class="logout-form" action="<?= htmlspecialchars($viewPath . '/logout.php', ENT_QUOTES, 'UTF-8') ?>" method="post">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <button class="login-link" type="submit"><span aria-hidden="true">↪</span> Sair</button>
+                </form>
+            <?php else: ?>
+                <a class="login-link" href="<?= htmlspecialchars($viewPath . '/login.php', ENT_QUOTES, 'UTF-8') ?>">
+                    <span aria-hidden="true">↪</span> Entrar
+                </a>
+            <?php endif; ?>
         </div>
     </header>
 
@@ -136,7 +142,6 @@ $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platform
         </div>
     </footer>
     <script src="<?= htmlspecialchars($basePath . '/Scripts/game-interactions.js?v=' . $gameInteractionsVersion, ENT_QUOTES, 'UTF-8') ?>" defer></script>
-    <script src="<?= htmlspecialchars($basePath . '/Scripts/favorites.js?v=' . $favoritesScriptVersion, ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <script src="<?= htmlspecialchars($basePath . '/Scripts/catalog.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

@@ -3,13 +3,32 @@ require_once __DIR__ . '/conexao.php';
 require_once __DIR__ . '/../ClassUsuario.php';
 
 class ClassUsuarioDAO {
-    public function cadastrar(ClassUsuario $usuario) {
+    public function cadastrar(ClassUsuario $usuario, $passwordHash) {
         $pdo = Conexao::getInstance();
-        $sql = 'INSERT INTO usuario (nome, email) VALUES (:nome, :email)';
+        $sql = 'INSERT INTO usuario (nome, email, password_hash)
+                VALUES (:nome, :email, :password_hash)';
         $stmt = $pdo->prepare($sql);
         $stmt->bindValue(':nome', $usuario->getNome());
         $stmt->bindValue(':email', $usuario->getEmail());
-        return $stmt->execute();
+        $stmt->bindValue(':password_hash', $passwordHash);
+        try {
+            $stmt->execute();
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw new DomainException('Já existe uma conta com este e-mail.', 0, $e);
+            }
+            throw $e;
+        }
+        return (int) $pdo->lastInsertId();
+    }
+
+    public function buscarCredenciais($email) {
+        $pdo = Conexao::getInstance();
+        $stmt = $pdo->prepare(
+            'SELECT id, nome, email, password_hash FROM usuario WHERE LOWER(email) = :email LIMIT 1'
+        );
+        $stmt->execute([':email' => $email]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
     public function buscarUsuario($id) {

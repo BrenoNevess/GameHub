@@ -29,8 +29,10 @@
         card.className = 'game-card';
         card.dataset.gameId = String(game.rawg_id);
         card.dataset.gameName = game.name || '';
+        card.dataset.gameSlug = game.slug || '';
         card.dataset.gameGenre = (game.genres || []).join(', ');
         card.dataset.gameYear = game.released ? game.released.slice(0, 4) : '';
+        card.dataset.gameReleased = game.released || '';
         card.dataset.gameDeveloper = (game.developers || []).join(', ');
         card.dataset.gamePublisher = (game.publishers || []).join(', ');
         card.dataset.gamePlatforms = (game.platforms || []).join(', ');

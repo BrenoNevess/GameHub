@@ -12,20 +12,4 @@ class Request {
         }
         return $data;
     }
-
-    public static function authenticatedUserId(AuthRepository $repository) {
-        $headers = function_exists('getallheaders') ? getallheaders() : [];
-        $authorization = $headers['Authorization'] ?? $headers['authorization']
-            ?? $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
-
-        if (!preg_match('/^Bearer\s+([A-Za-z0-9_-]{43})$/i', $authorization, $matches)) {
-            throw new ApiException('Autenticação Bearer obrigatória.', 401);
-        }
-
-        $userId = $repository->userIdForToken($matches[1]);
-        if ($userId === null) {
-            throw new ApiException('Token inválido ou expirado.', 401);
-        }
-        return $userId;
-    }
 }

@@ -3,13 +3,36 @@ require_once __DIR__ . '/../Model/DAO/ClassUsuarioDAO.php';
 require_once __DIR__ . '/../Model/ClassUsuario.php';
 
 class ControlUsuario {
-    public function cadastrarUsuario($nome, $email) {
+    public function cadastrarUsuario($nome, $email, $password) {
+        $nome = is_string($nome) ? trim($nome) : '';
+        $email = is_string($email) ? strtolower(trim($email)) : '';
+        if ($nome === '' || strlen($nome) > 120 || strlen($email) > 254
+            || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || !is_string($password) || strlen($password) < 8 || strlen($password) > 72) {
+            throw new InvalidArgumentException('Confira nome, e-mail e senha (8 a 72 caracteres).');
+        }
+
         $usuario = new ClassUsuario();
         $usuario->setNome($nome);
         $usuario->setEmail($email);
 
         $usuarioDAO = new ClassUsuarioDAO();
-        return $usuarioDAO->cadastrar($usuario);
+        return $usuarioDAO->cadastrar($usuario, password_hash($password, PASSWORD_DEFAULT));
+    }
+
+    public function autenticarUsuario($email, $password) {
+        $email = is_string($email) ? strtolower(trim($email)) : '';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !is_string($password)) {
+            return null;
+        }
+
+        $usuarioDAO = new ClassUsuarioDAO();
+        $usuario = $usuarioDAO->buscarCredenciais($email);
+        if (!$usuario || !is_string($usuario['password_hash'])
+            || !password_verify($password, $usuario['password_hash'])) {
+            return null;
+        }
+        return $usuario;
     }
 
     public function buscarUsuario($id) {

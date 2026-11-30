@@ -1,6 +1,6 @@
 (() => {
-    const gamesEndpoint = document.body.dataset.gamesEndpoint;
-    const libraryEndpoint = gamesEndpoint.replace(/\/games\/?$/, '/library');
+    const favoritesEndpoint = document.body.dataset.favoritesEndpoint;
+    const csrfToken = document.body.dataset.csrfToken;
     const grid = document.getElementById('favorite-games');
     const count = document.getElementById('favorite-count');
     const search = document.getElementById('favorite-search');
@@ -14,6 +14,7 @@
     let hasMore = true;
     let loading = false;
     let loaded = false;
+    let totalFavorites = 0;
 
     function showMessage(text) {
         if (status) {
@@ -22,31 +23,20 @@
         }
     }
 
-    function accessToken() {
-        try {
-            return localStorage.getItem('gamehub_access_token');
-        } catch (error) {
-            console.error('Não foi possível acessar o token de autenticação:', error);
-            throw new Error('Não foi possível verificar seu login neste navegador.');
-        }
-    }
-
     async function request(path, options = {}) {
-        const token = accessToken();
-        if (!token) {
-            throw new Error('Para favoritar jogos, entre na sua conta primeiro.');
-        }
-
         const headers = new Headers(options.headers || {});
         headers.set('Accept', 'application/json');
-        headers.set('Authorization', `Bearer ${token}`);
+        if (options.method === 'POST' || options.method === 'DELETE') {
+            headers.set('X-CSRF-Token', csrfToken);
+        }
         if (options.body) {
             headers.set('Content-Type', 'application/json');
         }
 
-        const response = await fetch(`${libraryEndpoint}${path}`, {
+        const response = await fetch(`${favoritesEndpoint}${path}`, {
             ...options,
             headers,
+            credentials: 'same-origin',
         });
         if (response.status === 204) {
             return null;
@@ -83,8 +73,10 @@
         card.className = 'game-card';
         card.dataset.gameId = String(game.rawg_id);
         card.dataset.gameName = game.name || '';
+        card.dataset.gameSlug = game.slug || '';
         card.dataset.gameGenre = (game.genres || []).join(', ');
         card.dataset.gameYear = game.released ? game.released.slice(0, 4) : '';
+        card.dataset.gameReleased = game.released || '';
         card.dataset.gameDeveloper = (game.developers || []).join(', ');
         card.dataset.gamePublisher = (game.publishers || []).join(', ');
         card.dataset.gamePlatforms = (game.platforms || []).join(', ');
@@ -179,7 +171,7 @@
         ));
         grid.replaceChildren(...visibleGames.map(gameCard));
         if (count) {
-            count.textContent = String(favorites.length);
+            count.textContent = String(totalFavorites);
         }
         if (empty) {
             empty.textContent = query
@@ -196,11 +188,12 @@
 
     async function loadFavorites(reset = false) {
         if (loading || !hasMore && !reset) {
-            return;
+            return false;
         }
         if (reset) {
             favorites = [];
             favoriteIds = new Set();
+            totalFavorites = 0;
             nextPage = 1;
             hasMore = true;
             loaded = false;
@@ -213,32 +206,48 @@
         }
         try {
             const parameters = new URLSearchParams({
-                status: 'wishlist',
                 limit: String(pageSize),
                 page: String(nextPage),
             });
             const payload = await request(`?${parameters}`);
-            if (!Array.isArray(payload.data)) {
-                throw new Error('A resposta da API não contém a lista de favoritos esperada.');
+            if (!Array.isArray(payload.data) || !payload.pagination
+                || !Number.isInteger(payload.pagination.count)
+                || typeof payload.pagination.has_more !== 'boolean') {
+                throw new Error('A resposta do servidor não contém a lista de favoritos esperada.');
             }
             favorites = [...favorites, ...payload.data];
             payload.data.forEach((game) => favoriteIds.add(String(game.rawg_id)));
-            hasMore = payload.data.length === pageSize;
+            totalFavorites = payload.pagination.count;
+            hasMore = payload.pagination.has_more;
             nextPage += 1;
             loaded = true;
             showMessage('');
             renderFavorites();
+            return true;
         } catch (error) {
             if (error instanceof TypeError) {
-                console.error('Falha ao conectar à API de favoritos:', error);
+                console.error('Falha ao conectar ao servidor de favoritos:', error);
             }
             showMessage(error instanceof TypeError
-                ? 'Não foi possível conectar à API para carregar os favoritos.'
+                ? 'Não foi possível conectar ao servidor para carregar os favoritos.'
                 : error.message);
+            return false;
         } finally {
             loading = false;
             renderFavorites();
         }
+    }
+
+    async function reloadLoadedPages(pageCount) {
+        if (!await loadFavorites(true)) {
+            return false;
+        }
+        for (let page = 1; page < pageCount && hasMore; page += 1) {
+            if (!await loadFavorites()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     async function toggleFavorite(button) {
@@ -252,34 +261,19 @@
         showMessage('');
         try {
             if (isFavorite) {
-                await request(`/${encodeURIComponent(gameId)}`, { method: 'DELETE' });
-                favoriteIds.delete(gameId);
-                favorites = favorites.filter((game) => String(game.rawg_id) !== gameId);
-                if (grid && card.parentElement === grid) {
-                    card.remove();
+                await request(`?rawg_id=${encodeURIComponent(gameId)}`, { method: 'DELETE' });
+                const loadedPages = Math.max(1, nextPage - 1);
+                if (await reloadLoadedPages(loadedPages)) {
+                    showMessage('Jogo removido dos favoritos.');
                 }
-                showMessage('Jogo removido dos favoritos.');
-            } else {
-                await request('', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        rawg_id: Number(gameId),
-                        status: 'wishlist',
-                    }),
-                });
-                favoriteIds.add(gameId);
-                showMessage('Jogo adicionado aos favoritos.');
             }
-            updateFavoriteButtons();
-            if (grid) {
-                renderFavorites();
-            }
+            document.dispatchEvent(new Event('gamehub:favorites-updated'));
         } catch (error) {
             if (error instanceof TypeError) {
-                console.error('Falha ao conectar à API de favoritos:', error);
+                console.error('Falha ao conectar ao servidor de favoritos:', error);
             }
             showMessage(error instanceof TypeError
-                ? 'Não foi possível conectar à API para atualizar os favoritos.'
+                ? 'Não foi possível conectar ao servidor para atualizar os favoritos.'
                 : error.message);
         } finally {
             button.disabled = false;
@@ -310,139 +304,4 @@
     } else {
         hasMore = false;
     }
-})();
-
-(() => {
-    const favoriteStoreKey = 'gamehub.favorites.v1';
-    const grid = document.getElementById('favorite-games');
-    const count = document.getElementById('favorite-count');
-    const empty = document.getElementById('favorite-empty');
-    const search = document.getElementById('favorite-search');
-    const isAuthenticated = document.body.dataset.authenticated === 'true';
-    const gamesEndpoint = document.body.dataset.gamesEndpoint;
-
-    function readFavorites() {
-        try {
-            const value = JSON.parse(localStorage.getItem(favoriteStoreKey) || '[]');
-            return Array.isArray(value) ? value.filter((game) => game && game.id) : [];
-        } catch (error) {
-            console.error('Não foi possível ler os favoritos:', error);
-            return [];
-        }
-    }
-
-    function createCard(game) {
-        const card = document.createElement('article');
-        card.className = 'game-card';
-        card.dataset.gameId = String(game.id);
-        card.dataset.gameName = game.name || '';
-        card.dataset.gameGenre = game.genre || '';
-        card.dataset.gameYear = game.year || '';
-        card.dataset.gameDeveloper = game.developer || '';
-        card.dataset.gamePublisher = game.publisher || '';
-        card.dataset.gamePlatforms = game.platforms || '';
-        card.dataset.gameRating = game.rating || '';
-        card.dataset.gameMetacritic = game.metacritic || '';
-        card.dataset.gameImage = game.image || '';
-
-        const open = document.createElement('button');
-        open.className = 'game-open';
-        open.type = 'button';
-        open.setAttribute('aria-label', `Ver detalhes de ${game.name || 'jogo'}`);
-
-        const imageWrap = document.createElement('span');
-        imageWrap.className = 'game-image-wrap';
-        if (game.image) {
-            const image = document.createElement('img');
-            image.className = 'game-image';
-            image.src = game.image;
-            image.alt = '';
-            image.loading = 'lazy';
-            imageWrap.append(image);
-        } else {
-            const fallback = document.createElement('span');
-            fallback.className = 'image-fallback';
-            fallback.textContent = '🎮';
-            imageWrap.append(fallback);
-        }
-
-        const rating = document.createElement('span');
-        rating.className = 'rating-badge';
-        rating.textContent = game.rating ? `★ ${game.rating}` : 'Sem nota';
-        imageWrap.append(rating);
-
-        const info = document.createElement('span');
-        info.className = 'game-info';
-        const meta = document.createElement('span');
-        meta.className = 'game-meta';
-        meta.textContent = game.year || 'Data não informada';
-        const title = document.createElement('h3');
-        title.textContent = game.name || 'Jogo sem título';
-        const action = document.createElement('span');
-        action.className = 'game-action';
-        action.textContent = 'Ver detalhes →';
-        info.append(meta, title, action);
-        open.append(imageWrap, info);
-
-        const actions = document.createElement('div');
-        actions.className = 'game-card-actions';
-        actions.innerHTML = '<button class="card-tool favorite-toggle" type="button" aria-pressed="true">★ Favoritado</button><button class="card-tool compare-toggle" type="button" aria-pressed="false">＋ Comparar</button>';
-        card.append(open, actions);
-        return card;
-    }
-
-    function render() {
-        const query = (search?.value || '').trim().toLowerCase();
-        const favorites = readFavorites();
-        const filtered = favorites.filter((game) =>
-            String(game.name || '').toLowerCase().includes(query)
-        );
-
-        count.textContent = String(favorites.length);
-        empty.hidden = favorites.length !== 0 || !isAuthenticated;
-        grid.replaceChildren(...filtered.map(createCard));
-        document.dispatchEvent(new Event('gamehub:catalog-updated'));
-    }
-
-    async function loadFavoritesFromAccount() {
-        if (!isAuthenticated) {
-            count.textContent = '0';
-            empty.hidden = true;
-            return;
-        }
-        const token = localStorage.getItem('gamehub_access_token');
-        try {
-            const response = await fetch(`${gamesEndpoint.replace(/\/games$/, '')}/library?limit=50`, {
-                headers: {
-                    Accept: 'application/json',
-                    Authorization: `Bearer ${token || ''}`,
-                },
-            });
-            const payload = await response.json();
-            if (!response.ok) {
-                throw new Error(payload.error || 'Não foi possível carregar seus favoritos.');
-            }
-            const favorites = (payload.data || []).map((game) => ({
-                id: String(game.rawg_id),
-                name: game.name || '',
-                genre: (game.genres || []).join(', '),
-                year: game.released ? String(game.released).slice(0, 4) : '',
-                developer: '',
-                publisher: (game.publishers || []).join(', '),
-                platforms: (game.platforms || []).join(', '),
-                rating: game.rating ?? '',
-                metacritic: game.metacritic ?? '',
-                image: game.background_image || '',
-            }));
-            localStorage.setItem(favoriteStoreKey, JSON.stringify(favorites));
-            render();
-        } catch (error) {
-            console.error('Falha ao carregar favoritos:', error);
-        }
-    }
-
-    search?.addEventListener('input', render);
-    document.addEventListener('gamehub:favorites-updated', render);
-    render();
-    loadFavoritesFromAccount();
 })();

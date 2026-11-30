@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../Model/SessionManager.php';
+SessionManager::start();
 
 $basePath = str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/View/suporte.php')));
 $basePath = rtrim($basePath, '/');
@@ -8,9 +9,8 @@ if ($basePath === '/') {
 }
 $viewPath = $basePath . '/View';
 $supportEmail = 'support@gamehub.com';
-$userId = $_SESSION['user_id'] ?? $_SESSION['user']['id'] ?? null;
-$isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
-    && (int) $userId > 0;
+$isLoggedIn = SessionManager::isAuthenticated();
+$csrfToken = SessionManager::csrfToken();
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -40,10 +40,16 @@ $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
                 <input type="search" name="q" placeholder="Pesquise pelo nome do jogo..." aria-label="Pesquisar jogos" minlength="2">
                 <button class="search-button" type="submit">Pesquisar</button>
             </form>
-            <a class="login-link" href="<?= htmlspecialchars($viewPath . ($isLoggedIn ? '/favoritos.php' : '/login.php'), ENT_QUOTES, 'UTF-8') ?>">
-                <span aria-hidden="true"><?= $isLoggedIn ? '★' : '↪' ?></span>
-                <?= $isLoggedIn ? 'Minha conta' : 'Entrar' ?>
-            </a>
+            <?php if ($isLoggedIn): ?>
+                <form class="logout-form" action="<?= htmlspecialchars($viewPath . '/logout.php', ENT_QUOTES, 'UTF-8') ?>" method="post">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <button class="login-link" type="submit"><span aria-hidden="true">↪</span> Sair</button>
+                </form>
+            <?php else: ?>
+                <a class="login-link" href="<?= htmlspecialchars($viewPath . '/login.php', ENT_QUOTES, 'UTF-8') ?>">
+                    <span aria-hidden="true">↪</span> Entrar
+                </a>
+            <?php endif; ?>
         </div>
     </header>
 
