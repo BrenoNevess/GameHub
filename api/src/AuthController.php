@@ -22,6 +22,10 @@ class AuthController {
             );
         }
 
+        if ($this->repository->findByEmail($email)) {
+            throw new ApiException('Já existe uma conta cadastrada com este e-mail.', 409);
+        }
+
         $userId = $this->repository->createUser(
             $name,
             $email,
@@ -40,8 +44,11 @@ class AuthController {
         }
 
         $user = $this->repository->findByEmail($email);
-        if (!$user || !password_verify($password, $user['password_hash'])) {
-            throw new ApiException('E-mail ou senha inválidos.', 401);
+        if (!$user) {
+            throw new ApiException('Não existe uma conta cadastrada com este e-mail.', 404);
+        }
+        if (!password_verify($password, $user['password_hash'])) {
+            throw new ApiException('Senha incorreta.', 401);
         }
 
         $this->issueToken((int) $user['id'], [

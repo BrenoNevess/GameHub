@@ -51,10 +51,38 @@ function e($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
         const basePath = <?= json_encode($basePath, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         const form = document.getElementById('login-form');
         const message = document.getElementById('auth-message');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+
+        function showAuthError(text, input) {
+            message.textContent = text;
+            message.className = 'auth-message is-error';
+            form.querySelectorAll('[aria-invalid="true"]').forEach((field) => field.removeAttribute('aria-invalid'));
+            if (input) {
+                input.setAttribute('aria-invalid', 'true');
+                input.focus();
+            }
+        }
+
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             message.textContent = '';
             message.className = 'auth-message';
+            form.querySelectorAll('[aria-invalid="true"]').forEach((field) => field.removeAttribute('aria-invalid'));
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            if (!email) {
+                showAuthError('Informe seu e-mail.', emailInput);
+                return;
+            }
+            if (!emailInput.checkValidity()) {
+                showAuthError('Informe um e-mail válido.', emailInput);
+                return;
+            }
+            if (!password) {
+                showAuthError('Informe sua senha.', passwordInput);
+                return;
+            }
             const submit = form.querySelector('button[type="submit"]');
             submit.disabled = true;
             submit.textContent = 'Entrando…';
@@ -63,21 +91,25 @@ function e($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({
-                        email: document.getElementById('email').value.trim(),
-                        password: document.getElementById('password').value
+                        email,
+                        password
                     })
                 });
-                const result = await response.json();
+                let result = null;
+                try {
+                    result = await response.json();
+                } catch {
+                    result = null;
+                }
                 if (!response.ok) throw new Error(result.error || 'Não foi possível entrar. Tente novamente.');
                 const data = result.data;
                 localStorage.setItem('gamehub_access_token', data.access_token);
                 localStorage.setItem('gamehub_user', JSON.stringify(data.user));
                 window.location.assign(`${basePath}/index.php`);
             } catch (error) {
-                message.textContent = error instanceof TypeError
+                showAuthError(error instanceof TypeError
                     ? 'Não foi possível conectar ao servidor. Verifique se o GameHub está em execução.'
-                    : error.message;
-                message.classList.add('is-error');
+                    : error.message);
                 submit.disabled = false;
                 submit.innerHTML = 'Entrar <span aria-hidden="true">→</span>';
             }

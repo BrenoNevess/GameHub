@@ -71,6 +71,19 @@
 
 .auth-message:empty { display: none; }
 
+.auth-message.is-error {
+    padding: 10px 12px;
+    border: 1px solid rgba(224, 176, 176, .38);
+    border-radius: 9px;
+    background: rgba(120, 48, 61, .16);
+    color: #f1b5b9;
+}
+
+.auth-form input[aria-invalid="true"] {
+    border-color: #d47c83;
+    box-shadow: 0 0 0 3px rgba(212, 124, 131, .12);
+}
+
 .auth-submit {
             min-height: 49px;
             display: flex;
