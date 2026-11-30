@@ -371,7 +371,7 @@
         const button = document.createElement('button');
         button.className = 'search-button game-market-prices-button';
         button.type = 'button';
-        button.textContent = 'Ver preços nas lojas';
+        button.textContent = 'Melhores preços ↓';
         const status = document.createElement('p');
         status.className = 'game-market-prices-status';
         status.setAttribute('role', 'status');
@@ -398,19 +398,22 @@
                     status.textContent = 'Nenhum preço atual encontrado.';
                     return;
                 }
-                currentOffers.slice(0, 5).forEach((offer) => {
+                const bestOffers = currentOffers.slice(0, 3);
+                bestOffers.forEach((offer) => {
                     const item = document.createElement('li');
                     item.append(createOfferLink(offer));
                     offers.append(item);
                 });
                 if (result.source === 'steam') {
-                    status.textContent = 'Preço da Steam no Brasil. Configure ITAD_API_KEY no servidor para consultar várias lojas.';
+                    status.textContent = 'Preço da Steam no Brasil. Configure ITAD_API_KEY no servidor para consultar até 3 lojas.';
                 } else {
                     const source = document.createElement('a');
                     source.href = 'https://isthereanydeal.com/';
                     source.target = '_blank';
                     source.rel = 'noopener noreferrer';
-                    source.textContent = 'Preços atuais consultados pela IsThereAnyDeal.';
+                    source.textContent = bestOffers.length === 1
+                        ? 'Uma oferta atual consultada pela IsThereAnyDeal.'
+                        : `Exibindo as ${bestOffers.length} ofertas atuais de menor preço pela IsThereAnyDeal.`;
                     status.append(source);
                 }
             } catch (error) {
