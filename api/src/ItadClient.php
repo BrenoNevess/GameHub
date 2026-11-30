@@ -109,6 +109,18 @@ class ItadClient {
         }
         if ($status < 200 || $status >= 300) {
             error_log('IsThereAnyDeal returned HTTP ' . $status);
+            if ($status === 401) {
+                throw new ApiException(
+                    'A IsThereAnyDeal recusou a chave (HTTP 401). Confira ITAD_API_KEY na configuração do Apache.',
+                    502
+                );
+            }
+            if ($status === 403) {
+                throw new ApiException(
+                    'A IsThereAnyDeal negou o acesso (HTTP 403). Verifique as permissões do app, os termos de uso e a aprovação para estes endpoints.',
+                    502
+                );
+            }
             throw new ApiException('A IsThereAnyDeal não conseguiu atender à consulta de preços.', 502);
         }
 
