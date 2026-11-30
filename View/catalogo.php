@@ -8,6 +8,12 @@ if ($basePath === '/') {
 }
 $viewPath = $basePath . '/View';
 $gamesEndpoint = $basePath . '/api/games';
+$catalogStylesVersion = filemtime(__DIR__ . '/../Styles/catalogo.css');
+$gameInteractionsVersion = filemtime(__DIR__ . '/../Scripts/game-interactions.js');
+$favoritesScriptVersion = filemtime(__DIR__ . '/../Scripts/favorites.js');
+if ($catalogStylesVersion === false || $gameInteractionsVersion === false || $favoritesScriptVersion === false) {
+    throw new RuntimeException('Não foi possível verificar a versão dos arquivos do catálogo.');
+}
 $userId = $_SESSION['user_id'] ?? $_SESSION['user']['id'] ?? null;
 $isLoggedIn = (is_int($userId) || is_string($userId) && ctype_digit($userId))
     && (int) $userId > 0;
@@ -25,10 +31,10 @@ $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platform
     <meta name="theme-color" content="#111522">
     <meta name="description" content="Pesquise jogos e descubra informações do catálogo GameHub.">
     <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/common.css', ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/catalogo.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($basePath . '/Styles/catalogo.css?v=' . $catalogStylesVersion, ENT_QUOTES, 'UTF-8') ?>">
     <title>Catálogo de jogos — GameHub</title>
 </head>
-<body data-games-endpoint="<?= htmlspecialchars($gamesEndpoint, ENT_QUOTES, 'UTF-8') ?>">
+<body data-games-endpoint="<?= htmlspecialchars($gamesEndpoint, ENT_QUOTES, 'UTF-8') ?>" data-authenticated="<?= $isLoggedIn ? 'true' : 'false' ?>">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="<?= htmlspecialchars($basePath . '/index.php', ENT_QUOTES, 'UTF-8') ?>" aria-label="GameHub - início">
@@ -125,7 +131,8 @@ $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platform
             </nav>
         </div>
     </footer>
-    <script src="<?= htmlspecialchars($basePath . '/Scripts/game-interactions.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+    <script src="<?= htmlspecialchars($basePath . '/Scripts/game-interactions.js?v=' . $gameInteractionsVersion, ENT_QUOTES, 'UTF-8') ?>" defer></script>
+    <script src="<?= htmlspecialchars($basePath . '/Scripts/favorites.js?v=' . $favoritesScriptVersion, ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <script src="<?= htmlspecialchars($basePath . '/Scripts/catalog.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

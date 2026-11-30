@@ -6,6 +6,8 @@ require_once __DIR__ . '/src/Request.php';
 require_once __DIR__ . '/src/AuthRepository.php';
 require_once __DIR__ . '/src/GameRepository.php';
 require_once __DIR__ . '/src/RawgClient.php';
+require_once __DIR__ . '/src/ItadClient.php';
+require_once __DIR__ . '/src/SteamClient.php';
 require_once __DIR__ . '/src/AuthController.php';
 require_once __DIR__ . '/src/GameController.php';
 
@@ -41,6 +43,15 @@ function apiDispatch() {
     if ($segments === ['games'] && $method === 'GET') {
         (new GameController(null, new RawgClient(getenv('RAWG_API_KEY') ?: '')))
             ->search($_GET);
+    }
+    if ($segments === ['games', 'prices'] && $method === 'POST') {
+        (new GameController(
+            null,
+            null,
+            new ItadClient(getenv('ITAD_API_KEY') ?: ''),
+            new SteamClient()
+        ))
+            ->prices(Request::json());
     }
     if (count($segments) === 2 && $segments[0] === 'games' && ctype_digit($segments[1])
         && $method === 'GET') {
