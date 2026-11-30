@@ -40,12 +40,25 @@ class ControlUsuario {
         return $usuarioDAO->buscarUsuario($id);
     }
 
-    public function listarUsuarios($termo = '') {
+    public function listarUsuarios($termo = '', $limit = 50, $offset = 0) {
         $usuarioDAO = new ClassUsuarioDAO();
-        return $usuarioDAO->listarUsuarios($termo);
+        return $usuarioDAO->listarUsuarios($termo, $limit, $offset);
+    }
+
+    public function contarUsuarios($termo = '') {
+        $usuarioDAO = new ClassUsuarioDAO();
+        return $usuarioDAO->contarUsuarios($termo);
     }
 
     public function editarUsuario($id, $nome, $email) {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        $nome = is_string($nome) ? trim($nome) : '';
+        $email = is_string($email) ? strtolower(trim($email)) : '';
+        if ($id === false || $id < 1 || $nome === '' || strlen($nome) > 120
+            || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException('Confira o nome e o e-mail do usuário.');
+        }
+
         $usuario = new ClassUsuario();
         $usuario->setId($id);
         $usuario->setNome($nome);
@@ -56,6 +69,11 @@ class ControlUsuario {
     }
 
     public function excluirUsuario($id) {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if ($id === false || $id < 2) {
+            throw new InvalidArgumentException('A conta administrativa não pode ser excluída.');
+        }
+
         $usuarioDAO = new ClassUsuarioDAO();
         return $usuarioDAO->deletarUsuario($id);
     }

@@ -16,6 +16,7 @@ if ($catalogStylesVersion === false || $gameInteractionsVersion === false || $fa
     throw new RuntimeException('Não foi possível verificar a versão dos arquivos do catálogo.');
 }
 $isLoggedIn = SessionManager::isAuthenticated();
+$isAdmin = SessionManager::isAdmin();
 $csrfToken = SessionManager::csrfToken();
 $favoritesEndpoint = $basePath . '/Control/favoritos.php';
 ?>
@@ -42,6 +43,9 @@ $favoritesEndpoint = $basePath . '/Control/favoritos.php';
                 <a class="nav-link" href="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>">Catálogo</a>
                 <a class="nav-link active" href="<?= htmlspecialchars($viewPath . '/favoritos.php', ENT_QUOTES, 'UTF-8') ?>" aria-current="page">Favoritos</a>
                 <a class="nav-link" href="<?= htmlspecialchars($viewPath . '/suporte.php', ENT_QUOTES, 'UTF-8') ?>">Suporte</a>
+                <?php if ($isAdmin): ?>
+                    <a class="nav-link" href="<?= htmlspecialchars($viewPath . '/painel-adm.php', ENT_QUOTES, 'UTF-8') ?>">Painel ADM</a>
+                <?php endif; ?>
             </nav>
             <?php if ($isLoggedIn): ?>
                 <form class="logout-form" action="<?= htmlspecialchars($viewPath . '/logout.php', ENT_QUOTES, 'UTF-8') ?>" method="post">
