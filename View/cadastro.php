@@ -55,16 +55,48 @@ function e($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
         const basePath = <?= json_encode($basePath, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         const form = document.getElementById('register-form');
         const message = document.getElementById('auth-message');
+        const nameInput = document.getElementById('name');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const confirmationInput = document.getElementById('password-confirm');
+
+        function showAuthError(text, input) {
+            message.textContent = text;
+            message.className = 'auth-message is-error';
+            form.querySelectorAll('[aria-invalid="true"]').forEach((field) => field.removeAttribute('aria-invalid'));
+            if (input) {
+                input.setAttribute('aria-invalid', 'true');
+                input.focus();
+            }
+        }
+
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             message.textContent = '';
             message.className = 'auth-message';
-            const password = document.getElementById('password').value;
-            const confirmation = document.getElementById('password-confirm').value;
+            form.querySelectorAll('[aria-invalid="true"]').forEach((field) => field.removeAttribute('aria-invalid'));
+            const name = nameInput.value.trim();
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            const confirmation = confirmationInput.value;
+            if (!name) {
+                showAuthError('Informe seu nome.', nameInput);
+                return;
+            }
+            if (!email) {
+                showAuthError('Informe seu e-mail.', emailInput);
+                return;
+            }
+            if (!emailInput.checkValidity()) {
+                showAuthError('Informe um e-mail válido.', emailInput);
+                return;
+            }
+            if (password.length < 8) {
+                showAuthError('A senha deve ter pelo menos 8 caracteres.', passwordInput);
+                return;
+            }
             if (password !== confirmation) {
-                message.textContent = 'As senhas não conferem.';
-                message.classList.add('is-error');
-                form.password_confirm.focus();
+                showAuthError('As senhas não conferem.', confirmationInput);
                 return;
             }
             const submit = form.querySelector('button[type="submit"]');
@@ -75,21 +107,25 @@ function e($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({
-                        name: document.getElementById('name').value.trim(),
-                        email: document.getElementById('email').value.trim(),
+                        name,
+                        email,
                         password
                     })
                 });
-                const result = await response.json();
+                let result = null;
+                try {
+                    result = await response.json();
+                } catch {
+                    result = null;
+                }
                 if (!response.ok) throw new Error(result.error || 'Não foi possível criar sua conta. Tente novamente.');
                 localStorage.setItem('gamehub_access_token', result.data.access_token);
                 localStorage.setItem('gamehub_user', JSON.stringify(result.data.user));
                 window.location.assign(`${basePath}/index.php`);
             } catch (error) {
-                message.textContent = error instanceof TypeError
+                showAuthError(error instanceof TypeError
                     ? 'Não foi possível conectar ao servidor. Verifique se o GameHub está em execução.'
-                    : error.message;
-                message.classList.add('is-error');
+                    : error.message);
                 submit.disabled = false;
                 submit.innerHTML = 'Criar conta <span aria-hidden="true">→</span>';
             }
