@@ -49,21 +49,38 @@ class ClassUsuarioDAO {
         return $usuario;
     }
 
-    public function listarUsuarios($termo = '') {
+    public function listarUsuarios($termo = '', $limit = 50, $offset = 0) {
         $pdo = Conexao::getInstance();
         $sql = 'SELECT id, nome, email FROM usuario';
         if ($termo !== '') {
             $sql .= ' WHERE nome LIKE :termo_nome OR email LIKE :termo_email';
         }
-        $sql .= ' ORDER BY id DESC';
+        $sql .= ' ORDER BY id DESC LIMIT :limit OFFSET :offset';
 
         $stmt = $pdo->prepare($sql);
         if ($termo !== '') {
             $stmt->bindValue(':termo_nome', '%' . $termo . '%');
             $stmt->bindValue(':termo_email', '%' . $termo . '%');
         }
+        $stmt->bindValue(':limit', (int) $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', (int) $offset, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function contarUsuarios($termo = '') {
+        $pdo = Conexao::getInstance();
+        $sql = 'SELECT COUNT(*) FROM usuario';
+        if ($termo !== '') {
+            $sql .= ' WHERE nome LIKE :termo_nome OR email LIKE :termo_email';
+        }
+        $stmt = $pdo->prepare($sql);
+        if ($termo !== '') {
+            $stmt->bindValue(':termo_nome', '%' . $termo . '%');
+            $stmt->bindValue(':termo_email', '%' . $termo . '%');
+        }
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
     }
 
     public function editarUsuario(ClassUsuario $usuario) {
@@ -74,7 +91,14 @@ class ClassUsuarioDAO {
         $stmt->bindValue(':nome', $usuario->getNome());
         $stmt->bindValue(':email', $usuario->getEmail());
         $stmt->bindValue(':id', $usuario->getId(), PDO::PARAM_INT);
-        $stmt->execute();
+        try {
+            $stmt->execute();
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw new DomainException('Já existe uma conta com este e-mail.', 0, $e);
+            }
+            throw $e;
+        }
         if ($stmt->rowCount() > 0) {
             return true;
         }

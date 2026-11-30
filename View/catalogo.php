@@ -15,6 +15,7 @@ if ($catalogStylesVersion === false || $gameInteractionsVersion === false) {
     throw new RuntimeException('Não foi possível verificar a versão dos arquivos do catálogo.');
 }
 $isLoggedIn = SessionManager::isAuthenticated();
+$isAdmin = SessionManager::isAdmin();
 $csrfToken = SessionManager::csrfToken();
 $favoritesEndpoint = $basePath . '/Control/favoritos.php';
 $query = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
@@ -46,6 +47,9 @@ $platform = isset($_GET['parent_platforms']) && is_string($_GET['parent_platform
                 <a class="nav-link active" href="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>" aria-current="page">Catálogo</a>
                 <a class="nav-link" href="<?= htmlspecialchars($viewPath . '/favoritos.php', ENT_QUOTES, 'UTF-8') ?>">Favoritos</a>
                 <a class="nav-link" href="<?= htmlspecialchars($viewPath . '/suporte.php', ENT_QUOTES, 'UTF-8') ?>">Suporte</a>
+                <?php if ($isAdmin): ?>
+                    <a class="nav-link" href="<?= htmlspecialchars($viewPath . '/painel-adm.php', ENT_QUOTES, 'UTF-8') ?>">Painel ADM</a>
+                <?php endif; ?>
             </nav>
             <form class="header-search" action="<?= htmlspecialchars($viewPath . '/catalogo.php', ENT_QUOTES, 'UTF-8') ?>" method="get">
                 <input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES, 'UTF-8') ?>" placeholder="Pesquise pelo nome do jogo..." aria-label="Pesquisar jogos" minlength="2">

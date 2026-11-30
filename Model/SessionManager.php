@@ -34,6 +34,10 @@ class SessionManager {
             && (int) $userId > 0;
     }
 
+    public static function isAdmin() {
+        return self::isAuthenticated() && (int) $_SESSION['user_id'] === 1;
+    }
+
     public static function login(array $user) {
         self::start();
         session_regenerate_id(true);
