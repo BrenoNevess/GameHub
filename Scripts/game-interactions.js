@@ -141,7 +141,115 @@
             comparison.length < 2 ? 'Selecione pelo menos dois jogos para comparar.' : '';
     }
 
-    function showComparison() {
+    async function loadGamePrices(games) {
+        const endpoint = document.body.dataset.gamesEndpoint;
+        const response = await fetch(`${endpoint}/prices`, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ games }),
+        });
+        let payload;
+        try {
+            payload = await response.json();
+        } catch {
+            throw new Error(`O servidor respondeu em formato inválido (HTTP ${response.status}).`);
+        }
+        if (!response.ok || !Array.isArray(payload?.data) || payload.data.length !== games.length) {
+            throw new Error(payload?.error || 'Não foi possível carregar os preços atuais.');
+        }
+        return payload.data;
+    }
+
+    function formatPrice(price) {
+        return new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: price.currency,
+        }).format(price.amount);
+    }
+
+    function createOfferLink(offer) {
+        const label = `${formatPrice(offer)} — ${offer.store || 'Loja'}`;
+        const link = document.createElement('a');
+        link.textContent = label;
+        try {
+            const url = new URL(offer.url);
+            if (url.protocol === 'https:' || url.protocol === 'http:') {
+                link.href = url.href;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                return link;
+            }
+        } catch {
+            // Show the offer text without a link if the provider URL is invalid.
+        }
+        const text = document.createElement('span');
+        text.textContent = label;
+        return text;
+    }
+
+    async function showComparison() {
+        const endpoint = document.body.dataset.gamesEndpoint;
+        showMessage('');
+        let priceLookupAvailable = true;
+        try {
+            comparison = await Promise.all(comparison.map(async (selectedGame) => {
+                const response = await fetch(`${endpoint}/${encodeURIComponent(selectedGame.id)}`, {
+                    headers: { Accept: 'application/json' },
+                });
+                let payload;
+                try {
+                    payload = await response.json();
+                } catch {
+                    throw new Error(`O servidor respondeu em formato inválido (HTTP ${response.status}).`);
+                }
+                if (!response.ok || !payload?.data) {
+                    throw new Error(payload?.error || `Não foi possível carregar ${selectedGame.name || 'um jogo'} (HTTP ${response.status}).`);
+                }
+                const game = payload.data;
+                return {
+                    ...selectedGame,
+                    developer: (game.developers || []).join(', '),
+                    publisher: (game.publishers || []).join(', '),
+                    steam_app_id: game.steam_app_id || null,
+                    genre: (game.genres || []).join(', '),
+                    platforms: (game.platforms || []).join(', '),
+                    year: game.released ? game.released.slice(0, 4) : selectedGame.year,
+                    rating: game.rating ?? selectedGame.rating,
+                    metacritic: game.metacritic ?? selectedGame.metacritic,
+                };
+            }));
+        } catch (error) {
+            console.error('Falha ao carregar dados para comparação:', error);
+            showMessage(error instanceof TypeError
+                ? 'Não foi possível conectar à API para carregar a comparação.'
+                : error.message);
+            return;
+        }
+
+        let priceResults = [];
+        try {
+            priceResults = await loadGamePrices(comparison.map((game) => ({
+                title: game.name,
+                steam_app_id: game.steam_app_id,
+            })));
+        } catch (error) {
+            console.error('Falha ao carregar preços para comparação:', error);
+            priceLookupAvailable = false;
+            showMessage(error instanceof TypeError
+                ? 'Não foi possível conectar à API para carregar os preços.'
+                : error.message);
+        }
+        comparison = comparison.map((game, index) => ({
+            ...game,
+            lowestPrice: priceResults[index]?.price || null,
+            priceMatched: Boolean(priceResults[index]?.matched),
+            priceSource: priceResults[index]?.source || null,
+        }));
+        writeStore(compareStoreKey, comparison);
+
         const dialog = document.createElement('dialog');
         dialog.className = 'comparison-dialog';
         const heading = document.createElement('h2');
@@ -185,8 +293,41 @@
             });
             body.append(row);
         });
+
+        // Adicionar linha para exibir o menor preço
+        const priceRow = document.createElement('tr');
+        const priceTitle = document.createElement('th');
+        priceTitle.scope = 'row';
+        priceTitle.textContent = 'Menor preço atual (Brasil)';
+        priceRow.append(priceTitle);
+        comparison.forEach((game) => {
+            const cell = document.createElement('td');
+            if (!priceLookupAvailable) {
+                cell.textContent = 'Preço indisponível';
+            } else if (!game.priceMatched) {
+                cell.textContent = 'Jogo não encontrado na fonte de preços';
+            } else if (!game.lowestPrice) {
+                cell.textContent = 'Sem preço atual encontrado';
+            } else {
+                cell.append(createOfferLink(game.lowestPrice));
+            }
+            priceRow.append(cell);
+        });
+        // Adicionar a linha de menor preço ao corpo da tabela
+        body.append(priceRow);
         table.append(head, body);
-        dialog.append(heading, table, close);
+        const attribution = document.createElement('p');
+        attribution.className = 'comparison-source';
+        const source = document.createElement('a');
+        const steamOnly = comparison.every((game) => game.priceSource === 'steam');
+        source.href = steamOnly ? 'https://store.steampowered.com/' : 'https://isthereanydeal.com/';
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        source.textContent = steamOnly
+            ? 'Preço da Steam no Brasil. Configure ITAD_API_KEY para comparar várias lojas.'
+            : 'Preços fornecidos pela IsThereAnyDeal';
+        attribution.append(source);
+        dialog.append(heading, table, attribution, close);
         dialog.addEventListener('click', (event) => {
             if (event.target === dialog) {
                 dialog.close();
@@ -195,6 +336,95 @@
         dialog.addEventListener('close', () => dialog.remove(), { once: true });
         document.body.append(dialog);
         dialog.showModal();
+    }
+
+    function summarizeDescription(description) {
+        const text = String(description || '')
+            .replace(/<[^>]*>/g, ' ')
+            .replace(/&nbsp;/gi, ' ')
+            .replace(/&amp;/gi, '&')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (!text) {
+            return 'Descrição não disponível.';
+        }
+
+        const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+        const premiseSentences = sentences.filter((sentence) => (
+            !/(?:developed|published) by|released (?:on|in|for)|published in (?:digital|physical) form/i.test(sentence)
+        ));
+        const sourceSentences = premiseSentences.length > 0 ? premiseSentences : sentences;
+        const summary = sourceSentences.slice(0, 2).join(' ').trim();
+        if (summary.length <= 280) {
+            return summary;
+        }
+        const shortened = summary.slice(0, 277);
+        const lastSpace = shortened.lastIndexOf(' ');
+        return `${shortened.slice(0, lastSpace > 200 ? lastSpace : 277).trimEnd()}…`;
+    }
+
+    function appendGamePriceSection(container, game) {
+        const section = document.createElement('section');
+        section.className = 'game-market-prices';
+        const heading = document.createElement('h3');
+        heading.textContent = 'Melhores preços';
+        const button = document.createElement('button');
+        button.className = 'search-button game-market-prices-button';
+        button.type = 'button';
+        button.textContent = 'Ver preços nas lojas';
+        const status = document.createElement('p');
+        status.className = 'game-market-prices-status';
+        status.setAttribute('role', 'status');
+        const offers = document.createElement('ul');
+        offers.className = 'game-market-offers';
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            button.textContent = 'Buscando preços…';
+            status.textContent = '';
+            offers.replaceChildren();
+            try {
+                const [result] = await loadGamePrices([{
+                    title: game.name,
+                    steam_app_id: game.steam_app_id,
+                }]);
+                if (!result.matched) {
+                    status.textContent = 'Jogo não encontrado nas lojas consultadas.';
+                    return;
+                }
+                const currentOffers = Array.isArray(result.offers)
+                    ? result.offers
+                    : result.price ? [result.price] : [];
+                if (currentOffers.length === 0) {
+                    status.textContent = 'Nenhum preço atual encontrado.';
+                    return;
+                }
+                currentOffers.slice(0, 5).forEach((offer) => {
+                    const item = document.createElement('li');
+                    item.append(createOfferLink(offer));
+                    offers.append(item);
+                });
+                if (result.source === 'steam') {
+                    status.textContent = 'Preço da Steam no Brasil. Configure ITAD_API_KEY no servidor para consultar várias lojas.';
+                } else {
+                    const source = document.createElement('a');
+                    source.href = 'https://isthereanydeal.com/';
+                    source.target = '_blank';
+                    source.rel = 'noopener noreferrer';
+                    source.textContent = 'Preços atuais consultados pela IsThereAnyDeal.';
+                    status.append(source);
+                }
+            } catch (error) {
+                console.error('Falha ao carregar preços do jogo:', error);
+                status.textContent = error instanceof TypeError
+                    ? 'Não foi possível conectar à API para consultar os preços.'
+                    : error.message;
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Atualizar preços';
+            }
+        });
+        section.append(heading, button, status, offers);
+        container.append(section);
     }
 
     function appendGameDetail(details, label, value) {
@@ -243,14 +473,21 @@
         close.addEventListener('click', () => dialog.close());
         header.append(title, close);
 
+        const imageUrl = game.image || game.background_image;
         const layout = document.createElement('div');
-        layout.className = 'game-details-layout';
-        if (game.image) {
+        layout.className = imageUrl
+            ? 'game-details-layout'
+            : 'game-details-layout game-details-layout-no-image';
+        if (imageUrl) {
             const image = document.createElement('img');
             image.className = 'game-details-image';
-            image.src = game.image;
+            image.src = imageUrl;
             image.alt = `Capa de ${game.name}`;
             image.referrerPolicy = 'no-referrer';
+            image.addEventListener('error', () => {
+                image.remove();
+                layout.classList.add('game-details-layout-no-image');
+            }, { once: true });
             layout.append(image);
         }
 
@@ -258,7 +495,10 @@
         content.className = 'game-details-content';
         const description = document.createElement('p');
         description.className = 'game-details-description';
-        description.textContent = game.description || 'Descrição não disponível.';
+        description.textContent = summarizeDescription(game.description);
+        const summaryHeading = document.createElement('h3');
+        summaryHeading.className = 'game-details-summary-title';
+        summaryHeading.textContent = 'Sobre o jogo';
 
         const highlights = document.createElement('div');
         highlights.className = 'game-details-highlights';
@@ -291,13 +531,14 @@
         details.className = 'game-details-list';
         appendGameDetail(details, 'Desenvolvedora', (game.developers || []).join(', '));
         appendGameDetail(details, 'Publicadora', (game.publishers || []).join(', '));
-        content.append(description);
+        content.append(summaryHeading, description);
         if (highlights.childElementCount > 0) {
             content.append(highlights);
         }
         content.append(details);
         appendTagGroup(content, 'Gêneros', game.genres);
         appendTagGroup(content, 'Plataformas', game.platforms);
+        appendGamePriceSection(content, game);
         layout.append(content);
 
         dialog.append(header, layout);

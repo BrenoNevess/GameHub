@@ -2,6 +2,8 @@
 class GameController {
     private $repository;
     private $rawg;
+    private $itad;
+    private $steam;
 
     private const STATUSES = [
         'wishlist',
@@ -13,9 +15,11 @@ class GameController {
         'retired',
     ];
 
-    public function __construct($repository, $rawg) {
+    public function __construct($repository, $rawg, $itad = null, $steam = null) {
         $this->repository = $repository;
         $this->rawg = $rawg;
+        $this->itad = $itad;
+        $this->steam = $steam;
     }
 
     public function search(array $query) {
@@ -61,6 +65,39 @@ class GameController {
     public function show($gameId) {
         $game = $this->rawg->game($gameId);
         JsonResponse::send(['data' => $this->formatGame($game)]);
+    }
+
+    public function prices(array $input) {
+        $games = $input['games'] ?? null;
+        if ($games === null && isset($input['titles']) && is_array($input['titles'])) {
+            $games = array_map(function ($title) {
+                return ['title' => $title];
+            }, $input['titles']);
+        }
+        if (!is_array($games) || $games === [] || count($games) > 200) {
+            throw new ApiException('Informe entre 1 e 200 jogos para consultar os preços.', 422);
+        }
+        $games = array_values($games);
+        foreach ($games as $index => $game) {
+            if (!is_array($game) || !isset($game['title']) || !is_string($game['title'])
+                || trim($game['title']) === '' || strlen($game['title']) > 100) {
+                throw new ApiException('Cada jogo precisa de um título entre 1 e 100 caracteres.', 422);
+            }
+            $games[$index]['title'] = trim($game['title']);
+            if (isset($game['steam_app_id'])) {
+                $steamAppId = filter_var($game['steam_app_id'], FILTER_VALIDATE_INT);
+                if ($steamAppId === false || $steamAppId < 1) {
+                    throw new ApiException('steam_app_id deve ser um inteiro positivo.', 422);
+                }
+                $games[$index]['steam_app_id'] = $steamAppId;
+            }
+        }
+
+        $titles = array_column($games, 'title');
+        $prices = $this->itad !== null && $this->itad->isConfigured()
+            ? $this->itad->lowestPrices($titles)
+            : $this->steam->prices($games);
+        JsonResponse::send(['data' => $prices]);
     }
 
     public function libraryList(array $query) {
@@ -228,6 +265,18 @@ class GameController {
                 $platforms[] = $item['platform']['name'];
             }
         }
+        $steamAppId = null;
+        foreach (($game['stores'] ?? []) as $storeLink) {
+            if (($storeLink['store']['slug'] ?? null) !== 'steam'
+                || !isset($storeLink['url']) || !is_string($storeLink['url'])) {
+                continue;
+            }
+            $storePath = parse_url($storeLink['url'], PHP_URL_PATH);
+            if (is_string($storePath) && preg_match('#/app/([0-9]+)(?:/|$)#', $storePath, $matches)) {
+                $steamAppId = (int) $matches[1];
+                break;
+            }
+        }
 
         return [
             'rawg_id' => isset($game['id']) ? (int) $game['id'] : null,
@@ -242,6 +291,7 @@ class GameController {
             'genres' => $genres,
             'platforms' => $platforms,
             'description' => $game['description_raw'] ?? null,
+            'steam_app_id' => $steamAppId,
         ];
     }
 
