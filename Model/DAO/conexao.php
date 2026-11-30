@@ -5,7 +5,7 @@ abstract class Conexao {
     public static function getInstance() {
         if (self::$instance === null) {
             $host = getenv('GAMEHUB_DB_HOST') ?: '127.0.0.1';
-            $database = getenv('GAMEHUB_DB_NAME') ?: 'bdpoo';
+            $database = getenv('GAMEHUB_DB_NAME') ?: 'gamehub';
             $port = getenv('GAMEHUB_DB_PORT') ?: '3307';
             $username = getenv('GAMEHUB_DB_USER');
             $password = getenv('GAMEHUB_DB_PASSWORD');
