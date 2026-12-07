@@ -1,0 +1,36 @@
+name: GameHub CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mbstring, pdo_mysql
+          coverage: none
+
+      - name: Validar sintaxe PHP
+        run: |
+          set -e
+          find . -type f -name "*.php" -print0 |
+            xargs -0 -n1 php -l
+
+      - name: Validar arquivos SQL
+        run: |
+          test -f database/001_users_favorites.sql
+          grep -q "CREATE TABLE" database/001_users_favorites.sql
