@@ -13,6 +13,22 @@ jobs:
   validate:
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: gamehub
+          MYSQL_USER: gamehub
+          MYSQL_PASSWORD: gamehub
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,3 +50,12 @@ jobs:
         run: |
           test -f database/001_users_favorites.sql
           grep -q "CREATE TABLE" database/001_users_favorites.sql
+
+      - name: Executar verificacao integrada de login, cadastro e favoritos
+        env:
+          GAMEHUB_DB_HOST: 127.0.0.1
+          GAMEHUB_DB_NAME: gamehub
+          GAMEHUB_DB_PORT: 3306
+          GAMEHUB_DB_USER: gamehub
+          GAMEHUB_DB_PASSWORD: gamehub
+        run: php tests/integration_smoke_test.php
