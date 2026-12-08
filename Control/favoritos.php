@@ -18,7 +18,7 @@ if (!SessionManager::isAuthenticated()) {
     respond(['error' => 'Entre na sua conta para acessar os favoritos.'], 401);
 }
 
-= $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (in_array($method, ['POST', 'DELETE'], true)
     && !SessionManager::hasValidCsrfToken($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
     respond(['error' => 'A solicitação expirou. Atualize a página e tente novamente.'], 403);
