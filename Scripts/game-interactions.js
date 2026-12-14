@@ -450,8 +450,8 @@
                     source.target = '_blank';
                     source.rel = 'noopener noreferrer';
                     source.textContent = bestOffers.length === 1
-                        ? 'Uma oferta atual consultada pela IsThereAnyDeal.'
-                        : `Exibindo as ${bestOffers.length} ofertas atuais de menor preço pela IsThereAnyDeal.`;
+                        ? 'Uma oferta atual encontrada.'
+                        : `Exibindo ${bestOffers.length} ofertas atuais de menor preço.`;
                     status.append(source);
                 }
             } catch (error) {
